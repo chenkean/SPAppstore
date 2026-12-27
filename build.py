@@ -192,7 +192,7 @@ def package():
     shutil.copy(svc, os.path.join(pkg, "SPAppstoreService.exe"))
     shutil.copy(view, os.path.join(pkg, "SPAppstore.exe"))
     shutil.copy(cacert(), os.path.join(pkg, "cacert.pem"))
-    shutil.copy(os.path.join(HERE, "default-repos.txt"), pkg)
+    shutil.copy(os.path.join(HERE, "release-repos.txt"), os.path.join(pkg, "default-repos.txt"))
     shutil.copy(os.path.join(HERE, "update-repo.txt"), pkg)
     for f in ("LICENSE.md", "THIRD-PARTY.md"):               # both must go with every copy
         shutil.copy(os.path.join(HERE, f), pkg)
