@@ -257,7 +257,7 @@ if __name__ == "__main__":
     if cmd == "host": host()
     elif cmd == "ihu": ihu()
     elif cmd == "package": package()
-    elif cmd == "car" and len(sys.argv) > 2 and sys.argv[3:] in ([], ["update"], ["usb-pack"]): car(*sys.argv[2:])
+    elif cmd == "car" and len(sys.argv) > 2 and sys.argv[3:] in ([], ["update"], ["usb-pack"], ["zh"]): car(*sys.argv[2:])
     elif cmd == "rescue" and len(sys.argv) == 3: rescue(sys.argv[2])
     elif cmd == "release" and len(sys.argv) > 3: release(*sys.argv[2:])
     elif cmd == "all": host(); package()
