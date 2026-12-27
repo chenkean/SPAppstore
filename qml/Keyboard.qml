@@ -2,8 +2,10 @@
 // Drawn in QML so it does not depend on any input method on the unit.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Rectangle {
+    property string lang: "en"
     id: kb
     visible: false
     color: "#f2131314"
@@ -14,7 +16,7 @@ Rectangle {
     property string error: ""                 // why the last address was refused
     property int editIndex: -1                // the repository being corrected, -1 for a new one
     property bool searching: false            // words: a space bar in place of the parts of an address
-    property string about: "Type a GitHub repository as user/repo. That is all it needs: the Store finds the app list in it. A github.com link or any other web address (example.org/apps) works too."
+    property string about: I18n.tr("Type a GitHub repository as user/repo. That is all it needs: the Store finds the app list in it. A github.com link or any other web address (example.org/apps) works too.", lang)
     signal accepted(string text)
 
     function open() { text = ""; error = ""; editIndex = -1; shift = false; visible = true }
@@ -88,14 +90,14 @@ Rectangle {
             StoreButton {
                 u: kb.u; kind: "tonal"
                 width: (kb.width - 24 * u - 12 * u) / 2; height: 80 * u
-                label: "Cancel"
+                label: I18n.tr("Cancel", lang)
                 onClicked: kb.visible = false
             }
             StoreButton {
                 u: kb.u
                 width: (kb.width - 24 * u - 12 * u) / 2; height: 80 * u
                 active: kb.searching || kb.text.length > 2
-                label: kb.searching ? "Search" : kb.editIndex >= 0 ? "Save" : "Add"
+                label: kb.searching ? I18n.tr("Search", lang) : kb.editIndex >= 0 ? I18n.tr("Save", lang) : I18n.tr("Add", lang)
                 onClicked: { kb.visible = false; kb.accepted(kb.text) }
             }
         }

@@ -1,6 +1,7 @@
 // SPAppstore - the bar along the bottom, with Full screen. It is there only on the home screen.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Rectangle {
     id: bar
@@ -14,7 +15,7 @@ Rectangle {
         u: store.u
         anchors.centerIn: parent
         width: parent.width - 40 * u; height: 68 * u
-        kind: "tonal"; label: "Full screen"
+        kind: "tonal"; label: I18n.tr("Full screen", store.lang)
         onClicked: store.fullScreenAsked()
     }
 }

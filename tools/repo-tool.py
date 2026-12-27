@@ -110,6 +110,32 @@ def _github(g):
                                                              "" if ref.lower().endswith(".json") else "/" + INDEX)
 
 
+def _gitcode(g):
+    m = re.fullmatch(r"(%s)/(%s?)(?:\.git)?(?:@(.+)|/(?:tree|blob)/(.+))?" % (WORD, WORD), g, re.I)
+    if not m:
+        return None
+    ref = m.group(3) or "main"
+    folder = ""
+    if m.group(4):
+        rest = m.group(4)
+        if "/" in rest:
+            ref, folder = rest.split("/", 1)
+        else:
+            ref = rest
+    if not re.fullmatch(r"%s(/%s)*/?" % (WORD, WORD), ref):
+        return None
+    if folder and not re.fullmatch(r"%s(/%s)*/?" % (WORD, WORD), folder):
+        return None
+    ref = ref.rstrip("/")
+    if not folder:
+        path = INDEX
+    elif folder.lower().endswith(".json"):
+        path = folder
+    else:
+        path = folder + "/" + INDEX
+    return "https://gitcode.com/api/v5/repos/%s/%s/raw/%s?ref=%s" % (m.group(1), m.group(2), path, ref)
+
+
 def expand_address(typed):
     """what the Store makes of an address typed on the unit"""
     t = typed.strip().rstrip(" \t/")
@@ -122,6 +148,10 @@ def expand_address(typed):
         q = q[4:]
     if q[:11].lower() == "github.com/":
         return _github(q[11:]) or t
+    if q[:15].lower() == "www.gitcode.com/":
+        q = q[4:]
+    if q[:11].lower() == "gitcode.com/":
+        return _gitcode(q[11:]) or t
     if scheme:
         return t
     first = q.split("/", 1)[0]
@@ -132,6 +162,15 @@ def expand_address(typed):
 
 def alt_address(url):
     """where else the Store looks when the address holds no index"""
+    if url.startswith("https://gitcode.com/api/v5/repos/"):
+        q = url.find("?ref=")
+        if q >= 0:
+            br = url[q + 5:]
+            if br == "main":
+                return url[:q] + "?ref=master"
+            if br == "master":
+                return url[:q] + "?ref=main"
+        return None
     if "?" in url or "#" in url:
         return None
     if url.lower().endswith("/main/" + INDEX):
@@ -144,6 +183,15 @@ def alt_address(url):
 def url_allowed(url):
     u = urllib.parse.urlsplit(url)
     return u.scheme.lower() == "https" and bool(u.hostname)
+
+
+def resolve_url(base, ref):
+    """a relative link against base; keeps base's query string (GitCode selects the branch by ?ref=)"""
+    if ref.startswith("https://") or ref.startswith("http://"):
+        return ref
+    q = base.find("?")
+    query = base[q:] if q >= 0 else ""
+    return base[:base.rfind("/") + 1] + ref + (query if query and "?" not in ref else "")
 
 
 def fetch(url, limit):
@@ -171,11 +219,16 @@ def as_index(raw):
 
 
 def default_branch(url):
-    """the default branch of the GitHub repository an index address is in, asked as git asks; None if it cannot be had"""
+    """the default branch of the GitHub or GitCode repository an index address is in, asked as git asks; None if it cannot be had"""
     m = re.match(r"https://raw\.githubusercontent\.com/([^/]+/[^/]+)/", url)
-    if not m:
-        return None
-    req = urllib.request.Request("https://github.com/%s.git/info/refs?service=git-upload-pack" % m.group(1), headers={"User-Agent": "SPAppstore-repo-tool"})
+    if m:
+        host = "github.com"
+    else:
+        m = re.match(r"https://gitcode\.com/api/v5/repos/([^/]+/[^/]+)/", url)
+        if not m:
+            return None
+        host = "gitcode.com"
+    req = urllib.request.Request("https://%s/%s.git/info/refs?service=git-upload-pack" % (host, m.group(1)), headers={"User-Agent": "SPAppstore-repo-tool"})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             m = re.search(rb"symref=HEAD:refs/heads/([A-Za-z0-9._/-]+)", r.read(2000))
@@ -197,10 +250,14 @@ def find_index(url):
             raise Bad("%s does not hold a repository index (%s)" % (cand, INDEX))
         except Bad as e:
             first = first or e
-    if url.endswith("/main/" + INDEX) and url.count("/") == 6:      # no branch was given: the default one, whatever its name
+    if (url.endswith("/main/" + INDEX) and url.count("/") == 6) or \
+            ("?ref=main" in url and "/api/v5/repos/" in url):      # no branch was given: the default one, whatever its name
         branch = default_branch(url)
         if branch and branch not in ("main", "master"):
-            cand = url[:-len("main/" + INDEX)] + branch + "/" + INDEX
+            if url.endswith("/main/" + INDEX):
+                cand = url[:-len("main/" + INDEX)] + branch + "/" + INDEX
+            else:
+                cand = url.replace("?ref=main", "?ref=" + branch)
             raw = fetch(cand, INDEX_MAX)
             if as_index(raw) is not None:
                 return cand, raw
@@ -805,7 +862,7 @@ def cmd_check(o):
                     with open(path, "rb") as f:
                         data = f.read()
                 else:
-                    data = fetch(base[:base.rfind("/") + 1] + url, PKG_MAX)
+                    data = fetch(resolve_url(base, url), PKG_MAX)
                 if data is None:
                     notes.append("hosted elsewhere, not downloaded (--offline)")
                 else:
@@ -818,7 +875,7 @@ def cmd_check(o):
                             with open(os.path.join(o.repo, a["icon"].replace("/", os.sep)), "rb") as f:
                                 pic = f.read()
                         else:
-                            pic = fetch(base[:base.rfind("/") + 1] + a["icon"], ICON_MAX)
+                            pic = fetch(resolve_url(base, a["icon"]), ICON_MAX)
                         if pic is not None and not is_png(pic):
                             raise Bad("is not a PNG of 1 MB at most")
                     except (OSError, Bad) as e:

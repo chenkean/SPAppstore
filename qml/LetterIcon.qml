@@ -1,6 +1,7 @@
 // SPAppstore - an app's picture, or, where it has none, its first letter on a colour of its own.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Rectangle {
     id: tile

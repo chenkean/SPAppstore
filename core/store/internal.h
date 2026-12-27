@@ -46,6 +46,7 @@ void repo_label(const char *url, char *out, u32 cap);          /* and back, as s
 int alt_url(const char *url, char *out, u32 cap);              /* where else to look; 0 when there is nowhere */
 int safe_ref(const char *s);                                   /* can it be a branch in an address */
 u32 github_name(const char *url, char *name, u32 cap);         /* "user/repo" of an index on GitHub, and where the branch begins in url; 0: not on GitHub */
+u32 gitcode_name(const char *url, char *name, u32 cap);        /* "user/repo" of an index on GitCode, and where ?ref= begins in url; 0: not on GitCode */
 
 /* branches.c */
 int branches_read(st_repo *repo);

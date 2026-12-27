@@ -1,6 +1,7 @@
 // SPAppstore - one line of a list from which one is chosen (BranchDialog, VersionDialog): a round mark, what it is, and a note.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Item {
     id: row

@@ -1,6 +1,7 @@
 // SPAppstore - the apps the Store has installed.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 SwipeList {
     id: tabList
@@ -20,7 +21,7 @@ SwipeList {
             StoreButton {
                 u: store.u
                 width: 230 * u; height: 72 * u; textSize: 24; kind: row.auto ? "filled" : "tonal"
-                label: row.auto ? "Starts with car" : "Start with car"
+                label: row.auto ? I18n.tr("Starts with car", store.lang) : I18n.tr("Start with car", store.lang)
                 active: store.online
                 onClicked: store.act("/api/autostart?id=" + (row.auto ? "0" : modelData.id))
             }
@@ -28,23 +29,23 @@ SwipeList {
                 u: store.u
                 visible: store.versionsOf(modelData) !== null
                 width: 150 * u; height: 72 * u; textSize: 24; kind: "tonal"
-                label: "Versions"
+                label: I18n.tr("Versions", store.lang)
                 active: !store.busy
                 onClicked: tabList.versionsAsked(modelData)
             }
             StoreButton {
                 u: store.u
                 width: 150 * u; height: 72 * u; textSize: 24; kind: "red"
-                label: "Uninstall"
+                label: I18n.tr("Uninstall", store.lang)
                 active: store.canRemove
                 onClicked: store.ask("Uninstall " + modelData.name + "?", "The app and its saved data are deleted from the unit.",
-                                     "/api/uninstall?id=" + modelData.id, "Uninstalling " + modelData.name)
+                                     "/api/uninstall?id=" + modelData.id, I18n.tr("Uninstalling ", store.lang) + modelData.name)
             }
         }
     }
     Text {
         visible: store.online && store.installed.length === 0
         x: tabList.rowX; width: tabList.width; wrapMode: Text.WordWrap; color: M.text2; font.pixelSize: 26 * u
-        text: "Nothing installed by the Store yet. Apps that came with the unit are not listed here and are never changed."
+        text: I18n.tr("Nothing installed by the Store yet. Apps that came with the unit are not listed here and are never changed.", store.lang)
     }
 }

@@ -1,6 +1,7 @@
 // SPAppstore - the versions of an app, or of Homebrew itself, to go back to an older one (or forward again).
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Rectangle {
     id: versions
@@ -32,7 +33,7 @@ Rectangle {
                 u: versions.u
                 width: list.width
                 name: modelData.version
-                note: current ? "installed" : modelData.path ? "the one before, kept here" : modelData.supported ? "" : "not for this IHU"
+                note: current ? "installed" : modelData.path ? "the one before, kept here" : modelData.supported ? "" : I18n.tr("not for this IHU", store.lang)
                 active: current || (modelData.supported && !store.busy)
                 onClicked: { versions.visible = false; if (!current) store.changeVersion(versions.about, modelData) }
             }
@@ -42,7 +43,7 @@ Rectangle {
             u: versions.u
             anchors.bottom: parent.bottom; anchors.bottomMargin: 24 * u; anchors.right: parent.right; anchors.rightMargin: 28 * u
             width: 180 * u; height: 72 * u; kind: "text"
-            label: "Cancel"
+            label: I18n.tr("Cancel", store.lang)
             onClicked: versions.visible = false
         }
     }

@@ -3,9 +3,11 @@
 // QtQuick 2.0 items only (no Canvas, no Shapes), as everything on this screen.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 import "Phases.js" as Phases
 
 Rectangle {
+    property string lang: "en"
     id: dlg
     visible: false
     color: M.scrim
@@ -116,8 +118,8 @@ Rectangle {
             }
             Text {
                 width: parent.width; visible: dlg.running; wrapMode: Text.WordWrap; color: M.text3; font.pixelSize: 20 * u
-                text: dlg.selfUpdate && dlg.phase === "handing over" ? "Homebrew closes now. Open it again in a moment."
-                                                                    : "Keep the unit on until this is finished."
+                text: dlg.selfUpdate && dlg.phase === "handing over" ? I18n.tr("Homebrew closes now. Open it again in a moment.", lang)
+                                                                    : I18n.tr("Keep the unit on until this is finished.", lang)
             }
 
             // ---- the outcome ----

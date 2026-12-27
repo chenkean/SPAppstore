@@ -2,6 +2,7 @@
 // In the place on the home screen the ways are one row of buttons, so that the list has room.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Item {
     id: repos
@@ -26,14 +27,14 @@ Item {
             Image { anchors.centerIn: parent; width: 40 * u; height: 40 * u; smooth: true; source: "icon-search.png" }
         }
         Text { x: 106 * u; y: 22 * u; width: parent.width - 320 * u; elide: Text.ElideRight
-               text: "Find repositories"; color: M.text; font.pixelSize: 29 * u }
+               text: I18n.tr("Find repositories", store.lang); color: M.text; font.pixelSize: 29 * u }
         Text { x: 106 * u; y: 64 * u; width: parent.width - 320 * u; elide: Text.ElideRight
-               text: "Public app lists on GitHub"; color: M.text2; font.pixelSize: 22 * u }
+               text: I18n.tr("Public app lists on GitHub", store.lang); color: M.text2; font.pixelSize: 22 * u }
         StoreButton {
             u: store.u
             anchors.right: parent.right; anchors.rightMargin: 20 * u; anchors.verticalCenter: parent.verticalCenter
             width: 180 * u; height: 72 * u
-            label: "Discover"
+            label: I18n.tr("Discover", store.lang)
             active: store.online
             onClicked: repos.discoverAsked()
         }
@@ -48,20 +49,20 @@ Item {
             u: store.u
             visible: repos.canDiscover && repos.small
             width: 200 * u; height: 72 * u
-            label: "Discover"
+            label: I18n.tr("Discover", store.lang)
             active: store.online
             onClicked: repos.discoverAsked()
         }
         StoreButton {
             u: store.u
             width: ways.each; height: 72 * u; kind: repos.canDiscover ? "tonal" : "filled"
-            label: "Add repository"
+            label: I18n.tr("Add repository", store.lang)
             onClicked: repos.addAsked()
         }
         StoreButton {                             // apps from VBFs on a stick
             u: store.u
             width: ways.each; height: 72 * u; kind: "tonal"
-            label: "Install from USB"
+            label: I18n.tr("Install from USB", store.lang)
             visible: repos.canUsb; active: store.online
             onClicked: repos.usbAsked()
         }
@@ -71,12 +72,12 @@ Item {
         anchors.top: repos.small ? parent.top : ways.bottom; anchors.topMargin: repos.small ? 0 : 14 * u
         width: parent.width; height: 72 * u
         Text { visible: !repos.small; x: 4 * u; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 100 * u; elide: Text.ElideRight
-               text: "Your repositories"; color: M.text; font.pixelSize: 27 * u }
+               text: I18n.tr("Your repositories", store.lang); color: M.text; font.pixelSize: 27 * u }
         StoreButton {
             u: store.u
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: 72 * u; height: 72 * u; kind: repos.small ? "tonal" : "icon"
-            label: "Refresh"; icon: "icon-refresh.png"
+            label: I18n.tr("Refresh", store.lang); icon: "icon-refresh.png"
             active: !store.busy
             onClicked: store.look()
         }
@@ -84,8 +85,8 @@ Item {
 
     function nameOf(r) { return r.name !== "" ? r.name : r.on === false ? store.repoText(r) : r.error !== "" ? "Could not be read" : "Not read yet" }
     function about(r) {
-        return r.on === false ? "Off: its apps are not shown" : r.error !== "" ? r.error
-             : r.loaded ? store.count(r.apps, "app") + (r.noBranches ? ", branches could not be read" : "") : store.looking ? "Reading..." : ""
+        return r.on === false ? I18n.tr("Off: its apps are not shown", store.lang) : r.error !== "" ? r.error
+             : r.loaded ? store.count(r.apps, "app") + (r.noBranches ? I18n.tr(", branches could not be read", store.lang) : "") : store.looking ? I18n.tr("Reading...", store.lang) : ""
     }
 
     SwipeList {
@@ -108,7 +109,7 @@ Item {
                 u: store.u
                 visible: repoRow.choice
                 x: 24 * u; y: 88 * u; most: repoRow.width - 420 * u
-                text: modelData.branch; label: "Branch: " + modelData.branch; icon: "icon-branch.png"; other: modelData.branch !== modelData.defaultBranch
+                text: modelData.branch; label: I18n.tr("Branch: ", store.lang) + modelData.branch; icon: "icon-branch.png"; other: modelData.branch !== modelData.defaultBranch
                 active: !store.busy
                 onClicked: repos.branchAsked(modelData)
             }
@@ -121,22 +122,22 @@ Item {
                 StoreButton {
                     u: store.u
                     width: 72 * u; height: 88 * u; kind: "icon"
-                    label: "Edit"; icon: "icon-edit.png"
+                    label: I18n.tr("Edit", store.lang); icon: "icon-edit.png"
                     active: !store.busy
                     onClicked: repos.editAsked(modelData.index, store.repoText(modelData))
                 }
                 StoreButton {
                     u: store.u
                     width: 72 * u; height: 88 * u; kind: "icon"
-                    label: "Remove"; icon: "icon-remove.png"
+                    label: I18n.tr("Remove", store.lang); icon: "icon-remove.png"
                     active: !store.busy
-                    onClicked: store.ask("Remove this repository?", store.repoText(modelData) + "\n\nApps already installed from it stay installed.",
-                                         "/api/repo/remove?index=" + modelData.index, "", "Remove")
+                    onClicked: store.ask(I18n.tr("Remove this repository?", store.lang), store.repoText(modelData) + "\n\nApps already installed from it stay installed.",
+                                         "/api/repo/remove?index=" + modelData.index, "", I18n.tr("Remove", store.lang))
                 }
                 StoreSwitch {
                     u: store.u
                     width: 98 * u; height: 88 * u
-                    label: (repoRow.on ? "Switch off " : "Switch on ") + store.repoText(modelData)
+                    label: (repoRow.on ? I18n.tr("Switch off ", store.lang) : I18n.tr("Switch on ", store.lang)) + store.repoText(modelData)
                     on: repoRow.on; active: !store.busy
                     onClicked: store.switchRepo(modelData.index, !repoRow.on)
                 }
@@ -145,7 +146,7 @@ Item {
         Text {
             visible: store.online && store.repos.length === 0
             x: tabList.rowX + 4 * u; width: tabList.width - 8 * u; wrapMode: Text.WordWrap; color: M.text2; font.pixelSize: 24 * u
-            text: "None yet. " + (repos.canDiscover ? "Discover shows public ones to choose from. " : "") + "With Add repository you type a GitHub name (user/repo) or a web address."
+            text: I18n.tr("None yet. ", store.lang) + (repos.canDiscover ? I18n.tr("Discover shows public ones to choose from. ", store.lang) : "") + "With Add repository you type a GitHub name (user/repo) or a web address."
         }
     }
 }

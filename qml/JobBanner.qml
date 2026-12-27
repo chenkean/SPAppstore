@@ -3,6 +3,7 @@
 // while it goes. In the place on the home screen it is one line.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Item {
     id: banner
@@ -58,7 +59,7 @@ Item {
             visible: banner.over || rest
             anchors.right: parent.right; anchors.rightMargin: 8 * u; anchors.verticalCenter: disc.verticalCenter
             width: (banner.small ? 56 : 72) * u; height: width; kind: "icon"
-            label: rest ? "Leave the rest" : "Close"; icon: "icon-clear.png"
+            label: rest ? I18n.tr("Leave the rest", store.lang) : I18n.tr("Close", store.lang); icon: "icon-clear.png"
             active: banner.on
             onClicked: if (rest) store.act("/api/queue/stop"); else store.outcome = null
         }

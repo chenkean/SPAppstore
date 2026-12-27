@@ -1,6 +1,7 @@
 // SPAppstore - a button. It is dimmed, and does nothing, while not active.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Rectangle {
     id: button

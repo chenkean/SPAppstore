@@ -1,6 +1,7 @@
 // SPAppstore - the repositories that have the same app, or another app with the same ID, to choose the one it comes from.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Rectangle {
     id: sources
@@ -48,7 +49,7 @@ Rectangle {
                 property string source: store.repoText(store.repos[modelData.repo])
                 name: sources.mixed ? modelData.name : source
                 about: sources.mixed ? source : store.repos[modelData.repo] ? store.repos[modelData.repo].name : ""
-                note: modelData.supported === false ? "not for this IHU" : modelData.version
+                note: modelData.supported === false ? I18n.tr("not for this IHU", store.lang) : modelData.version
                 active: modelData.supported !== false && (modelData.state === "conflict" ? !store.busy : store.free)
                 onClicked: { sources.visible = false; if (!current || modelData.state === "update") store.install(modelData) }
             }
@@ -58,7 +59,7 @@ Rectangle {
             u: sources.u
             anchors.bottom: parent.bottom; anchors.bottomMargin: 24 * u; anchors.right: parent.right; anchors.rightMargin: 28 * u
             width: 180 * u; height: 72 * u; kind: "text"
-            label: "Cancel"
+            label: I18n.tr("Cancel", store.lang)
             onClicked: sources.visible = false
         }
     }

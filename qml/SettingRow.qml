@@ -1,8 +1,10 @@
 // SPAppstore - one line of SettingsDialog: what it is, and a switch, or a button when "button" has a word.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Item {
+    property string lang: "en"
     id: row
     property real u: 1
     property string title: ""

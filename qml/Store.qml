@@ -3,9 +3,11 @@
 // over the loopback API (core/api.c); the parts of the screen are in files of their own.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 import "Phases.js" as Phases
 
 Rectangle {
+    property string lang: "zh"
     id: root
     width: 768; height: 1024
     color: M.surface
@@ -41,7 +43,7 @@ Rectangle {
     property bool canQueue: !!(st && st.queue)
     property bool updating: !!(st && st.job.running && st.job.kind === "update")
     property bool free: !busy || updating
-    property var updates: canQueue ? updatesIn(offers) : []       // what "Update all" does
+    property var updates: canQueue ? updatesIn(offers) : []       // what I18n.tr("Update all", lang) does
     property int updatesListed: {
         var n = 0
         for (var i = 0; i < offers.length; i++) if (offers[i].app.state === "update") n++
@@ -123,12 +125,12 @@ Rectangle {
                     else if (lookTries > 0 && lookTries < 6) lookAgain.restart()
                 } else if (lookTries > 0 && lookTries < 6) lookAgain.restart()      // it may have taken the place of a look
                 var said = s.job.error !== "" ? s.job.error
-                         : s.job.kind === "install" ? s.job.app + (s.job.live ? " is installed and ready. No restart is needed."
-                                                                             : " is installed. It appears after the next restart of the unit.") + keptText(s)
-                         : s.job.kind === "uninstall" ? s.job.app + (s.job.live ? " was removed. No restart is needed."
-                                                                               : " was removed. It disappears after the next restart of the unit.")
-                         : s.job.kind === "selfupdate" ? (s.restartNeeded ? "Homebrew is now version " + s.version + ". This screen changes with it after the next restart of the unit."
-                                                                            : "The new version is checked and ready. The Store's service starts again to use it.")
+                         : s.job.kind === "install" ? s.job.app + (s.job.live ? I18n.tr(" is installed and ready. No restart is needed.", lang)
+                                                                             : I18n.tr(" is installed. It appears after the next restart of the unit.", lang)) + keptText(s)
+                         : s.job.kind === "uninstall" ? s.job.app + (s.job.live ? I18n.tr(" was removed. No restart is needed.", lang)
+                                                                               : I18n.tr(" was removed. It disappears after the next restart of the unit.", lang))
+                         : s.job.kind === "selfupdate" ? (s.restartNeeded ? I18n.tr("Homebrew is now version ", lang) + s.version + I18n.tr(". This screen changes with it after the next restart of the unit.", lang)
+                                                                            : I18n.tr("The new version is checked and ready. The Store's service starts again to use it.", lang))
                          : ""
                 if (shown) {
                     progress.title = jobTitle(s.job, true)
@@ -140,8 +142,8 @@ Rectangle {
             if (channelLook && !s.job.running) { channelLook = false; offerChannel(s) }
             // the service is another version than a moment ago: an update of the Store went in
             if (seenVersion !== "" && s.version !== seenVersion) {
-                var now = "Homebrew is now version " + s.version + ". It closes once more to finish: open it again then."
-                if (progress.visible) { progress.title = "Homebrew is updated"; progress.finish(now, false) }
+                var now = I18n.tr("Homebrew is now version ", lang) + s.version + I18n.tr(". It closes once more to finish: open it again then.", lang)
+                if (progress.visible) { progress.title = I18n.tr("Homebrew is updated", lang); progress.finish(now, false) }
                 else notice = now
                 lookWanted = true                 // the new service has not read anything yet
             }
@@ -185,7 +187,7 @@ Rectangle {
         notice = ""
         if (looking && !add && path.indexOf("/api/repo/") === 0) lookWanted = true         // it stops the refresh: do that again
         request("POST", path, function (r) {
-            if (!r) notice = "The Store service did not answer."
+            if (!r) notice = I18n.tr("The Store service did not answer.", lang)
             else if (!r.ok) notice = r.error
             else if (add || path === "/api/allow?on=1" || path === "/api/cache/clear") { act("/api/refresh"); return }      // read it, or try again, at once
             if (r && r.ok && path.indexOf("/api/queue?") === 0) { seenJob = true; outcome = null }      // a quick one may be over before the next look
@@ -198,7 +200,7 @@ Rectangle {
         notice = ""
         progress.start(title)
         request("POST", path, function (r) {
-            if (!r) progress.finish("The Store service did not answer.", true)
+            if (!r) progress.finish(I18n.tr("The Store service did not answer.", lang), true)
             else if (!r.ok) progress.finish(r.error, true)
             else seenJob = true                   // a quick job may be over before the next look at the service
             poll()
@@ -273,14 +275,14 @@ Rectangle {
     function namesOf(list, most) {
         var names = []
         for (var i = 0; i < list.length && i < most; i++) names.push(list[i].name)
-        return names.join(", ") + (list.length > most ? " and " + (list.length - most) + " more" : "")
+        return names.join(", ") + (list.length > most ? I18n.tr(" and ", lang) + (list.length - most) + I18n.tr(" more", lang) : "")
     }
     function updateAll() {
         var list = []
         for (var i = 0; i < updates.length; i++) list.push(updates[i].repo + ":" + updates[i].id)
         var path = "/api/queue?apps=" + list.join(",")
         if (!installAsk) { act(path); return }
-        ask("Update " + count(updates.length, "app") + "?", namesOf(updates, 8) + "\n\nThey are updated one after the other, from the repositories they came from. You can go on using Homebrew meanwhile.\n\n"
+        ask(I18n.tr("Update ", lang) + count(updates.length, "app") + "?", namesOf(updates, 8) + "\n\nThey are updated one after the other, from the repositories they came from. You can go on using Homebrew meanwhile.\n\n"
             + "Apps run with full access to the head unit. Install only from sources you trust.", path, "", "", "/api/ask?what=install&on=0")
     }
     function outcomeOf(queue) {
@@ -295,8 +297,8 @@ Rectangle {
         if (queue.length === 0) return null
         var did = news === 0 ? "updated" : "installed", all = good === queue.length
         if (skipped > 0) bad.push(count(skipped, "app") + (skipped === 1 ? " was" : " were") + " not started.")
-        return { "title": queue.length === 1 ? queue[0].name + (all ? " is " : " was not ") + did : (all ? "" : good + " of ") + count(queue.length, "app") + " " + did,
-                 "detail": bad.length > 0 ? bad.join("\n") : later > 0 ? "Finished after the next restart of the unit." : "Ready to use.",
+        return { "title": queue.length === 1 ? queue[0].name + (all ? " is " : " was not ") + did : (all ? "" : good + I18n.tr(" of ", lang)) + count(queue.length, "app") + " " + did,
+                 "detail": bad.length > 0 ? bad.join("\n") : later > 0 ? I18n.tr("Finished after the next restart of the unit.", lang) : I18n.tr("Ready to use.", lang),
                  "count": "", "part": 1, "failed": failed > 0 }
     }
 
@@ -306,18 +308,18 @@ Rectangle {
         var inst = conflict ? null : installedItem(app.id)
         var moves = !!inst && inst.repo.indexOf("https://") === 0 && sourceOf(inst) !== app.repo        // it came from another repository
         var path = "/api/install?repo=" + app.repo + "&id=" + app.id + (conflict ? "&replace=1" : "")
-        var working = (app.state === "update" ? "Updating " : "Installing ") + app.name
+        var working = (app.state === "update" ? I18n.tr("Updating ", lang) : I18n.tr("Installing ", lang)) + app.name
         if (canQueue && !conflict && (app.state === "update" || updating)) { path = "/api/queue?apps=" + app.repo + ":" + app.id; working = "" }      // in the banner
         if (!installAsk && !conflict && !foreign && !moves) { goingTo = ""; if (working !== "") actShown(path, working); else act(path); return }
-        ask(conflict ? "This conflicts with an installed app" : moves ? "Get " + app.name + " from another repository?"
-                     : (app.state === "update" ? "Update " : "Install ") + app.name + " " + app.version + "?",
-            (conflict ? app.name + " has the same ID as " + app.conflict + ", which is installed. The unit can have only one of them.\n\n"
-                        + "If you go on, " + app.conflict + " and its saved data are deleted, and " + app.name + " " + app.version + " takes its place.\n\n" : "")
-            + (moves ? "You have version " + inst.version + " from " + repoText({ "label": inst.repoLabel, "url": inst.repo }) + ". Version " + app.version + " from " + source
-                       + " takes its place. The saved data stays, and updates come from there after that." : "From: " + source)
-            + (foreign ? "\n\nThis app is not made for your IHU" + (st.ihu ? " " + st.ihu.replace(", ", " or ") : "") + ". It may not work, or cause trouble." : "")
+        ask(conflict ? I18n.tr("This conflicts with an installed app", lang) : moves ? I18n.tr("Get ", lang) + app.name + I18n.tr(" from another repository?", lang)
+                     : (app.state === "update" ? I18n.tr("Update ", lang) : I18n.tr("Install ", lang)) + app.name + " " + app.version + "?",
+            (conflict ? app.name + I18n.tr(" has the same ID as ", lang) + app.conflict + ", which is installed. The unit can have only one of them.\n\n"
+                        + I18n.tr("If you go on, ", lang) + app.conflict + I18n.tr(" and its saved data are deleted, and ", lang) + app.name + " " + app.version + " takes its place.\n\n" : "")
+            + (moves ? I18n.tr("You have version ", lang) + inst.version + I18n.tr(" from ", lang) + repoText({ "label": inst.repoLabel, "url": inst.repo }) + I18n.tr(". Version ", lang) + app.version + I18n.tr(" from ", lang) + source
+                       + I18n.tr(" takes its place. The saved data stays, and updates come from there after that.", lang) : I18n.tr("From: ", lang) + source)
+            + (foreign ? "\n\nThis app is not made for your IHU" + (st.ihu ? " " + st.ihu.replace(", ", I18n.tr(" or ", lang)) : "") + ". It may not work, or cause trouble." : "")
             + "\n\nApps run with full access to the head unit. Install only from sources you trust.",
-            path, working, conflict ? "Replace" : "", conflict || foreign || moves ? "" : "/api/ask?what=install&on=0")        // these three always ask
+            path, working, conflict ? I18n.tr("Replace", lang) : "", conflict || foreign || moves ? "" : "/api/ask?what=install&on=0")        // these three always ask
     }
 
     // the versions of an installed app: the one listed now, and the older ones. The repository it came from counts;
@@ -342,10 +344,10 @@ Rectangle {
 
     function changeVersion(about, v) {
         var older = about.self || v.path || v.versionCode < about.code
-        ask((older ? "Go back to " : "Install ") + about.name + " " + v.version + "?",
-            about.self ? "Homebrew closes on the way: open it again then. Your repositories and apps stay. It will offer you the update to the newest version again."
-                       : "The app's saved data stays." + (older ? " It may have been changed by the newer version, so the older one may not understand all of it." : ""),
-            v.path ? v.path : about.path + v.versionCode, (about.self ? "Changing " : "Installing ") + about.name + (about.self ? " to " + v.version : ""))
+        ask((older ? I18n.tr("Go back to ", lang) : "Install ") + about.name + " " + v.version + "?",
+            about.self ? I18n.tr("Homebrew closes on the way: open it again then. Your repositories and apps stay. It will offer you the update to the newest version again.", lang)
+                       : I18n.tr("The app's saved data stays.", lang) + (older ? I18n.tr(" It may have been changed by the newer version, so the older one may not understand all of it.", lang) : ""),
+            v.path ? v.path : about.path + v.versionCode, (about.self ? I18n.tr("Changing ", lang) : I18n.tr("Installing ", lang)) + about.name + (about.self ? I18n.tr(" to ", lang) + v.version : ""))
         askedFor = v.version
     }
     // a file on the USB stick
@@ -354,21 +356,21 @@ Rectangle {
         var text = f.file + "\n\n" + (f.self ? "Homebrew closes on the way: open it again then. Your repositories and apps stay. "
                                     : f.state === "available" ? "" : over ? "" : "The app's saved data stays. ")
         askedFor = f.self ? f.version : ""
-        if (over) text += f.conflict + " has the same ID, so only one of the two can be installed. " + f.conflict + " and its saved data are deleted."
-        else if (f.state === "available") text += "Only install files from people you trust. Leave the stick in until it is done."
-        else text += "Version " + f.installedVersion + " is kept, and can be gone back to. Leave the stick in until it is done."
-        ask(over ? "This conflicts with an installed app" : f.state === "update" ? "Update " + f.name + " to " + f.version + "?" : (f.state === "older" ? "Go back to " : "Install ") + what + "?", text,
-            path + (over ? "&replace=1" : ""), f.self ? "Changing Homebrew to " + f.version : "Installing " + f.name, over ? "Replace" : "")
+        if (over) text += f.conflict + I18n.tr(" has the same ID, so only one of the two can be installed. ", lang) + f.conflict + I18n.tr(" and its saved data are deleted.", lang)
+        else if (f.state === "available") text += I18n.tr("Only install files from people you trust. Leave the stick in until it is done.", lang)
+        else text += I18n.tr("Version ", lang) + f.installedVersion + I18n.tr(" is kept, and can be gone back to. Leave the stick in until it is done.", lang)
+        ask(over ? I18n.tr("This conflicts with an installed app", lang) : f.state === "update" ? "Update " + f.name + I18n.tr(" to ", lang) + f.version + "?" : (f.state === "older" ? I18n.tr("Go back to ", lang) : "Install ") + what + "?", text,
+            path + (over ? "&replace=1" : ""), f.self ? "Changing Homebrew to " + f.version : I18n.tr("Installing ", lang) + f.name, over ? I18n.tr("Replace", lang) : "")
     }
     property string askedFor: ""
     property string goingTo: ""                   // the older Homebrew that is being put in, after the yes
 
     function jobTitle(j, over) {
         if (j.kind === "selfupdate" && goingTo !== "") return over ? (j.error !== "" ? "Homebrew was not changed" : "Homebrew " + goingTo + " is ready") : "Changing Homebrew to " + goingTo
-        if (j.kind === "selfupdate") return over ? (j.error !== "" ? "Homebrew was not updated" : st.restartNeeded ? "Homebrew is updated" : "Update downloaded") : "Updating Homebrew"
+        if (j.kind === "selfupdate") return over ? (j.error !== "" ? "Homebrew was not updated" : st.restartNeeded ? I18n.tr("Homebrew is updated", lang) : "Update downloaded") : I18n.tr("Updating Homebrew", lang)
         var name = j.app !== "" ? j.app : "The app"
-        if (j.kind === "uninstall") return over ? (j.error !== "" ? name + " was not removed" : name + " removed") : "Uninstalling " + name
-        return over ? (j.error !== "" ? name + " was not installed" : name + " installed") : "Installing " + name
+        if (j.kind === "uninstall") return over ? (j.error !== "" ? name + " was not removed" : name + " removed") : I18n.tr("Uninstalling ", lang) + name
+        return over ? (j.error !== "" ? name + " was not installed" : name + " installed") : I18n.tr("Installing ", lang) + name
     }
 
     // Adds a repository and reads it straight away. "replaces" is the index of the
@@ -377,7 +379,7 @@ Rectangle {
         notice = ""
         if (replaces >= 0 && repos[replaces] && (repos[replaces].url === address || repoText(repos[replaces]) === address)) return
         request("POST", "/api/repo/add?url=" + encodeURIComponent(address), function (r) {
-            if (!r) { notice = "The Store service did not answer."; return }
+            if (!r) { notice = I18n.tr("The Store service did not answer.", lang); return }
             if (!r.ok) { keyboard.refuse(r.error); return }
             if (replaces >= 0) request("POST", "/api/repo/remove?index=" + replaces, function (x) { act("/api/refresh") })
             else act("/api/refresh")
@@ -389,7 +391,7 @@ Rectangle {
         notice = ""
         if (looking && !on) lookWanted = true
         request("POST", "/api/repo/switch?index=" + index + "&on=" + (on ? 1 : 0), function (r) {
-            if (!r || !r.ok) { notice = r ? r.error : "The Store service did not answer."; return }
+            if (!r || !r.ok) { notice = r ? r.error : I18n.tr("The Store service did not answer.", lang); return }
             if (on) act("/api/refresh")
             else poll()
         })
@@ -399,7 +401,7 @@ Rectangle {
     function pickBranch(index, branch) {
         notice = ""
         request("POST", "/api/repo/branch?index=" + index + "&name=" + encodeURIComponent(branch), function (r) {
-            if (!r || !r.ok) { notice = r ? r.error : "The Store service did not answer."; return }
+            if (!r || !r.ok) { notice = r ? r.error : I18n.tr("The Store service did not answer.", lang); return }
             act("/api/refresh")
         })
     }
@@ -410,28 +412,28 @@ Rectangle {
         var betas = upd.channels ? upd.channels : [], list = [""].concat(betas)
         if (upd.channel && betas.indexOf(upd.channel) < 0) list.push(upd.channel)
         return { "index": -2, "branches": list, "branch": upd.channel ? upd.channel : "", "defaultBranch": "",
-                 "name": betas.length > 0 ? "Releases are tried in a car. Betas are not, and may not work." : "There are no betas right now." }
+                 "name": betas.length > 0 ? I18n.tr("Releases are tried in a car. Betas are not, and may not work.", lang) : I18n.tr("There are no betas right now.", lang) }
     }
     function pickChannel(name) {
         notice = ""
         request("POST", "/api/channel?name=" + encodeURIComponent(name), function (r) {
-            if (!r || !r.ok) { notice = r ? r.error : "The Store service did not answer."; return }
+            if (!r || !r.ok) { notice = r ? r.error : I18n.tr("The Store service did not answer.", lang); return }
             request("POST", "/api/refresh", function (x) {
-                if (!x || !x.ok) { notice = x ? x.error : "The Store service did not answer."; return }
+                if (!x || !x.ok) { notice = x ? x.error : I18n.tr("The Store service did not answer.", lang); return }
                 channelLook = true; seenJob = true; poll()
             })
         })
     }
     function offerChannel(s) {
-        var up = s.update, from = up.channel ? "the beta " + up.channel : "the releases", old = up.older && up.older.length > 0 ? up.older[0] : null
-        var text = "This is the newest build from " + from + ". " + (up.channel ? "It was not tried in a car and may not work. " : "")
+        var up = s.update, from = up.channel ? I18n.tr("the beta ", lang) + up.channel : I18n.tr("the releases", lang), old = up.older && up.older.length > 0 ? up.older[0] : null
+        var text = I18n.tr("This is the newest build from ", lang) + from + ". " + (up.channel ? I18n.tr("It was not tried in a car and may not work. ", lang) : "")
                    + "Homebrew closes on the way: open it again then. Your repositories and apps stay."
-        if (up.error !== "") tell("Updates come from " + from, "It could not be read: " + up.error)
-        else if (up.available) ask("Install Homebrew " + up.version + "?", text, "/api/selfupdate", "Updating Homebrew")
+        if (up.error !== "") tell(I18n.tr("Updates come from ", lang) + from, "It could not be read: " + up.error)
+        else if (up.available) ask(I18n.tr("Install Homebrew ", lang) + up.version + "?", text, "/api/selfupdate", I18n.tr("Updating Homebrew", lang))
         else if (old && old.versionCode === up.newestCode && old.supported) {
             askedFor = old.version
-            ask("Install Homebrew " + old.version + "?", text + " It has a lower number than the one you have.", "/api/selfupdate?version=" + old.versionCode, "Changing Homebrew to " + old.version)
-        } else tell("Updates come from " + from, "You have its newest build already, " + s.version + ".")
+            ask(I18n.tr("Install Homebrew ", lang) + old.version + "?", text + " It has a lower number than the one you have.", "/api/selfupdate?version=" + old.versionCode, "Changing Homebrew to " + old.version)
+        } else tell(I18n.tr("Updates come from ", lang) + from, I18n.tr("You have its newest build already, ", lang) + s.version + ".")
     }
 
     // a repository as a person would type it: aaa/bbb for GitHub, example.org/apps for a web address
@@ -452,7 +454,7 @@ Rectangle {
     function ask(title, detail, path, working, word, unasked) { confirm.ask(title, detail, path, working, word, unasked) }
     function tell(title, detail) { confirm.ask(title, detail, "") }
 
-    function count(n, what) { return n + " " + what + (n === 1 ? "" : "s") }
+    function count(n, what) { return lang === "zh" ? n + " " + I18n.tr(what, lang) : n + " " + what + (n === 1 ? "" : "s") }
     function sizeText(n) { return Phases.size(n) }
 
     function jobText() {
@@ -472,31 +474,31 @@ Rectangle {
             for (var k = 0; k < st.queue.length; k++) if (st.queue[k].state === "running") at = k
             var q = st.queue[at], waiting = 0
             for (k = 0; k < st.queue.length; k++) if (st.queue[k].state === "waiting") waiting++
-            says.title = (q && !q.update ? "Installing " : "Updating ") + (j.app !== "" ? j.app : q ? q.name : "")
+            says.title = (q && !q.update ? I18n.tr("Installing ", lang) : I18n.tr("Updating ", lang)) + (j.app !== "" ? j.app : q ? q.name : "")
             says.detail = Phases.text(j.phase, j.done, j.total)
             if (j.total > 0) says.part = Math.min(1, j.done / j.total)
-            if (st.queue.length > 1) says.count = (at + 1) + " of " + st.queue.length
+            if (st.queue.length > 1) says.count = (at + 1) + I18n.tr(" of ", lang) + st.queue.length
             says.waiting = waiting
             says.line = says.title + "  |  " + says.detail
             return says
         }
         if (j.kind !== "refresh") {
-            says.title = j.kind === "install" ? "Installing " + j.app : j.kind === "selfupdate" ? "Updating Homebrew" : "Uninstalling " + j.app
+            says.title = j.kind === "install" ? I18n.tr("Installing ", lang) + j.app : j.kind === "selfupdate" ? I18n.tr("Updating Homebrew", lang) : "Uninstalling " + j.app
             says.detail = j.phase
             if (j.total > 0) { says.part = Math.min(1, j.done / j.total); says.count = Math.floor(says.part * 100) + "%" }
             return says
         }
-        says.title = "Refreshing"
-        says.detail = j.phase === "checking for updates" ? "Looking for a newer Homebrew" : j.phase === "allowing internet access" ? "Allowing internet access"
-                      : j.phase === "looking for branches" ? "Looking for branches" + (j.app !== "" ? " of " + j.app : "") : j.phase === "downloading" ? "Reading repositories" : "Starting"
+        says.title = I18n.tr("Refreshing", lang)
+        says.detail = j.phase === "checking for updates" ? I18n.tr("Looking for a newer Homebrew", lang) : j.phase === "allowing internet access" ? I18n.tr("Allowing internet access", lang)
+                      : j.phase === "looking for branches" ? I18n.tr("Looking for branches", lang) + (j.app !== "" ? I18n.tr(" of ", lang) + j.app : "") : j.phase === "downloading" ? I18n.tr("Reading repositories", lang) : I18n.tr("Starting", lang)
         if (j.phase !== "downloading") return says
         var all = 0, at = 0
         for (var i = 0; i < repos.length; i++) {          // j.app is the address of the one that is read
             if (repos[i].on === false) continue
             all++
-            if (repos[i].url === j.app) { at = all; says.detail = "Reading " + (repos[i].name !== "" ? repos[i].name : repoText(repos[i])) }
+            if (repos[i].url === j.app) { at = all; says.detail = I18n.tr("Reading ", lang) + (repos[i].name !== "" ? repos[i].name : repoText(repos[i])) }
         }
-        if (at > 0 && all > 1) says.count = at + " of " + all
+        if (at > 0 && all > 1) says.count = at + I18n.tr(" of ", lang) + all
         return says
     }
 
@@ -515,9 +517,9 @@ Rectangle {
         visible: root.compact
         anchors.top: header.bottom; anchors.topMargin: 20 * u; x: 28 * u; width: parent.width - 56 * u
         wrapMode: Text.WordWrap; color: M.text2; font.pixelSize: 26 * u
-        text: !root.online ? "Starting the Store service..."
+        text: !root.online ? I18n.tr("Starting the Store service...", lang)
               : root.jobText() !== "" ? root.jobText()
-              : root.installed.length + " app(s) installed, " + root.offers.length + " available. Open to manage."
+              : root.installed.length + I18n.tr(" app(s) installed, ", lang) + root.offers.length + I18n.tr(" available. Open to manage.", lang)
     }
 
     Item {
@@ -564,12 +566,13 @@ Rectangle {
         id: confirm
         anchors.fill: parent
         u: root.u
+        lang: root.lang
         onAccepted: {
-            if (ticked) request("POST", never, function (r) { if (!r || !r.ok) notice = r ? r.error : "The choice could not be saved." })
+            if (ticked) request("POST", never, function (r) { if (!r || !r.ok) notice = r ? r.error : I18n.tr("The choice could not be saved.", lang) })
             root.goingTo = /^\/api\/(selfupdate\?version=|usb\/|previous\?id=0x000000C1)/.test(action) ? root.askedFor : ""; if (doing !== "") root.actShown(action, doing); else root.act(action)
         }
     }
-    JobDialog { id: progress; anchors.fill: parent; u: root.u }
+    JobDialog { id: progress; anchors.fill: parent; u: root.u; lang: root.lang }
     BranchDialog { id: branchChoice; anchors.fill: parent; store: root }
     VersionDialog { id: versionChoice; anchors.fill: parent; store: root }
     InfoDialog { id: info; anchors.fill: parent; store: root; onLogsAsked: logs.open(); onVersionsAsked: versionChoice.open(root.ownVersions) }
@@ -580,12 +583,14 @@ Rectangle {
         id: keyboard
         anchors.fill: parent
         u: Math.min(root.width / 768, root.height / 830)
+        lang: root.lang
         onAccepted: { root.tab = "repos"; root.addRepo(text, editIndex) }
     }
     Keyboard {
         id: searchKeys
         anchors.fill: parent
         u: keyboard.u
+        lang: root.lang
         searching: true
         property var where: discoverList          // what is searched
         function ask(what) { where = what; edit(-1, what.query) }

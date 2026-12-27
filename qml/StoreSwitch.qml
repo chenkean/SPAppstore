@@ -1,6 +1,7 @@
 // SPAppstore - an on/off switch. It does not change by itself: "on" follows the state of what it switches.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Item {
     id: toggle

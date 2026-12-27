@@ -86,6 +86,9 @@ reads the repository at once and lists its apps.
 | `user/repo` | that GitHub repository: the index on `main`, else on `master`, else on its default branch |
 | `user/repo@branch` | another branch |
 | `github.com/user/repo/tree/branch/folder` | a folder of a repository, as copied from a browser |
+| `gitcode.com/user/repo` | that public GitCode repository: `https://gitcode.com/api/v5/repos/user/repo/raw/spappstore.json?ref=main`, falling back to `master` |
+| `gitcode.com/user/repo@branch` | another branch of that GitCode repository |
+| `gitcode.com/user/repo/tree/branch/folder` | a folder of a GitCode repository, as copied from a browser |
 | `example.org/apps` | `https://example.org/apps/spappstore.json` |
 | `https://example.org/apps/spappstore.json` | used as given |
 
@@ -115,8 +118,8 @@ a small button with the branch's name on the Repositories tab: choose another, a
 as `user/repo@branch`, and stays even if that branch has no index, which is then said. So a `dev`
 branch can hold what is not ready for everyone.
 
-* The list comes from `github.com/<user>/<repo>.git/info/refs`, as `git` itself reads it: no account and no hourly
-  limit. Only GitHub addresses have it.
+* The list comes from `github.com/<user>/<repo>.git/info/refs` or `gitcode.com/<user>/<repo>.git/info/refs`, as `git` itself reads it: no account and no hourly limit.
+  (GitCode's `raw.gitcode.com` serves text files only; its API v5 `raw` endpoint is used, which serves packages too.)
 * If it cannot be read the apps are listed all the same, and the repository says "branches could not be read".
   `user/repo@branch` can still be typed there.
 * Names with characters other than letters, digits and `- _ . /` are left out, and about 1500 bytes of names fit.

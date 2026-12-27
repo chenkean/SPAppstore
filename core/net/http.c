@@ -201,13 +201,16 @@ int http_url_ok(const char *url)
 void http_resolve(const char *base, const char *ref, char *out, u32 cap)
 {
   u32 n, slash = 0, i, scheme_end = 0;
+  const char *query = 0;
   if (st_istarts(ref, "https://") || st_istarts(ref, "http://")) { st_copy(out, cap, ref); return; }
   for (i = 0; base[i]; i++) if (base[i] == ':' && base[i + 1] == '/' && base[i + 2] == '/') { scheme_end = i + 3; break; }
+  for (i = 0; base[i]; i++) if (base[i] == '?') { query = base + i; break; }   /* GitCode API: ?ref= */
   n = scheme_end;
   while (base[n] && base[n] != '/' && base[n] != '?' && base[n] != '#') n++;      /* end of host */
   if (ref[0] == '/') {
     st_copy(out, cap < n + 1 ? cap : n + 1, base);
     st_cat(out, cap, ref);
+    if (query && !st_find(ref, "?")) st_cat(out, cap, query);
     return;
   }
   slash = n;
@@ -215,6 +218,7 @@ void http_resolve(const char *base, const char *ref, char *out, u32 cap)
   st_copy(out, cap < slash + 1 ? cap : slash + 1, base);
   st_cat(out, cap, "/");
   st_cat(out, cap, ref);
+  if (query && !st_find(ref, "?")) st_cat(out, cap, query);
 }
 
 /* ---- response ------------------------------------------------------------------ */

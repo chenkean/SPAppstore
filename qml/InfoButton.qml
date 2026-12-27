@@ -1,6 +1,7 @@
 // SPAppstore - the "i" that opens InfoDialog.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Rectangle {
     id: icon

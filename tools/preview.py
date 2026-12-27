@@ -18,6 +18,7 @@ they are programs for the head unit.
   --slow             take a few seconds over every download and step, as a slow connection would,
                      so the progress dialog can be watched
   --screenshot FILE  save a picture of the window after a few seconds and leave
+  --lang en|zh       start the screen in English or Chinese (default is Chinese; the language can also be changed in Settings)
 
 Needs PySide6 (pip install PySide6). The stand-in unit is build/preview/unit;
 the Store's log is in HDD3/Qt/0x000000C1/data/store.log there."""
@@ -177,6 +178,11 @@ def main():
     if "--widget" in args:
         view.resize(748, 397)
     view.show()
+    if "--lang" in args:
+        lang = args[args.index("--lang") + 1] if args.index("--lang") + 1 < len(args) else "en"
+        from PySide6.QtCore import QObject
+        root = view.rootObject().findChild(QObject, "storeRoot")
+        if root: root.setProperty("lang", "zh" if lang == "zh" else "en")
     print("SPAppstore preview is open. Stand-in unit: %s" % ROOT)
     if shot:
         QTimer.singleShot(6000, lambda: (view.grabWindow().save(shot), app.quit()))

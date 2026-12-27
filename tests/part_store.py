@@ -112,6 +112,12 @@ def run(certs):
                 ("https://www.github.com/someuser/some-repo/tree/dev/car/apps", raw + "someuser/some-repo/dev/car/apps/spappstore.json",
                  "github.com/someuser/some-repo/tree/dev/car/apps"),
                 ("https://github.com/someuser/some-repo/blob/dev/spappstore.json", raw + "someuser/some-repo/dev/spappstore.json", "someuser/some-repo@dev"),
+                ("gitcode.com/someuser/some-repo", "https://gitcode.com/api/v5/repos/someuser/some-repo/raw/spappstore.json?ref=main", "gitcode.com/someuser/some-repo"),
+                ("https://gitcode.com/someuser/some-repo.git", "https://gitcode.com/api/v5/repos/someuser/some-repo/raw/spappstore.json?ref=main", "gitcode.com/someuser/some-repo"),
+                ("gitcode.com/someuser/some-repo@dev", "https://gitcode.com/api/v5/repos/someuser/some-repo/raw/spappstore.json?ref=dev", "gitcode.com/someuser/some-repo@dev"),
+                ("https://gitcode.com/someuser/some-repo/tree/dev/car/apps", "https://gitcode.com/api/v5/repos/someuser/some-repo/raw/car/apps/spappstore.json?ref=dev",
+                 "gitcode.com/someuser/some-repo/tree/dev/car/apps"),
+                ("https://gitcode.com/someuser/some-repo/blob/dev/spappstore.json", "https://gitcode.com/api/v5/repos/someuser/some-repo/raw/spappstore.json?ref=dev", "gitcode.com/someuser/some-repo@dev"),
                 ("example.org/apps", "https://example.org/apps", "example.org/apps"),
                 ("someuser.github.io/apps/spappstore.json", "https://someuser.github.io/apps/spappstore.json", "someuser.github.io/apps"),
                 ("HTTPS://Example.org/x.json", "HTTPS://Example.org/x.json", "Example.org/x.json")):

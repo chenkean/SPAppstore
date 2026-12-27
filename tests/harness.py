@@ -67,9 +67,13 @@ def make_certs(d):
     for ca in ("good", "other"):
         def run(*a):
             subprocess.check_call([ssl_exe] + list(a), cwd=d, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        cnf = os.path.join(d, ca + "-ca.cnf")
+        open(cnf, "w").write("[req]\nprompt = no\ndistinguished_name = dn\nx509_extensions = v3_ca\n"
+                             "[dn]\nCN = SPAppstore test authority %s\n"
+                             "[v3_ca]\nbasicConstraints = critical,CA:TRUE\nkeyUsage = critical,keyCertSign,cRLSign\n"
+                             "subjectKeyIdentifier = hash\n" % ca)
         run("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", ca + "-ca.key", "-out", ca + "-ca.pem",
-            "-subj", "/CN=SPAppstore test authority " + ca, "-days", "3",
-            "-addext", "basicConstraints=critical,CA:TRUE")
+            "-config", cnf, "-days", "3")
         run("req", "-newkey", "rsa:2048", "-nodes", "-keyout", ca + "-srv.key", "-out", ca + "-srv.csr", "-subj", "/CN=localhost")
         run("x509", "-req", "-in", ca + "-srv.csr", "-CA", ca + "-ca.pem", "-CAkey", ca + "-ca.key", "-CAcreateserial",
             "-out", ca + "-srv.pem", "-days", "3", "-extfile", "san.cnf")

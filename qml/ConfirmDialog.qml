@@ -2,8 +2,10 @@
 // a message with OK.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Rectangle {
+    property string lang: "en"
     id: confirm
     visible: false
     color: M.scrim
@@ -12,7 +14,7 @@ Rectangle {
     property string action: ""
     property string doing: ""                          // title for the progress dialog; "" = no dialog
     property string yes: ""                            // the button's word, for what deletes something; "" = Yes
-    property string never: ""                          // what to ask of the service when "Don't show again" is ticked; "" = no such box
+    property string never: ""                          // what to ask of the service when I18n.tr("Don't show again", lang) is ticked; "" = no such box
     property bool ticked: false
     function ask(title, detail, path, working, word, unasked) {
         never = unasked ? unasked : ""; ticked = false
@@ -27,7 +29,7 @@ Rectangle {
             Text { id: confirmTitle; textFormat: Text.PlainText; width: parent.width; wrapMode: Text.WordWrap; color: M.text; font.pixelSize: 34 * u }
             Text { id: confirmDetail; textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap; color: M.text2; font.pixelSize: 24 * u }
             Item {
-                property string label: "Don't show again"
+                property string label: I18n.tr("Don't show again", lang)
                 visible: confirm.never !== ""
                 width: neverText.x + neverText.width + 16 * u; height: 64 * u
                 Rectangle {
@@ -47,7 +49,7 @@ Rectangle {
                 u: confirm.u
                 visible: confirm.action !== ""
                 width: 180 * u; height: 72 * u; kind: "text"
-                label: "Cancel"
+                label: I18n.tr("Cancel", lang)
                 onClicked: confirm.visible = false
             }
             StoreButton {

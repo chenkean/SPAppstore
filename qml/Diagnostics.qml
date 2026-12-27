@@ -3,6 +3,7 @@
 // answer. Saving them to a USB stick is done by the service (core/store/logs.c).
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Rectangle {
     id: diag
@@ -18,19 +19,19 @@ Rectangle {
     property string shown: ""
     property string found: ""
     property var files: [
-        { "name": "Service", "paths": ["../../data/store.log", "../data/store.log", "file:///HDD3/Qt/0x000000C1/data/store.log"] },
-        { "name": "View", "paths": ["../../data/view.log", "../data/view.log", "file:///HDD3/Qt/0x000000C1/data/view.log"] },
-        { "name": "Host", "paths": ["file:///Temp/SPAppstore.log", "file:///Temp/SPAppstore_boot.log"] }
+        { "name": I18n.tr("Service", store.lang), "paths": ["../../data/store.log", "../data/store.log", "file:///HDD3/Qt/0x000000C1/data/store.log"] },
+        { "name": I18n.tr("View", store.lang), "paths": ["../../data/view.log", "../data/view.log", "file:///HDD3/Qt/0x000000C1/data/view.log"] },
+        { "name": I18n.tr("Host", store.lang), "paths": ["file:///Temp/SPAppstore.log", "file:///Temp/SPAppstore_boot.log"] }
     ]
 
     function open() { said = ""; visible = true; load(which) }
 
     function save() {
-        saving = true; saved = false; said = "Saving..."
+        saving = true; saved = false; said = I18n.tr("Saving...", store.lang)
         store.request("POST", "/api/logs/save", function (r) {
             saving = false
             saved = !!(r && r.ok)
-            said = !r ? "The Store service did not answer. Take a photo of the log instead." : r.ok ? r.said : r.error
+            said = !r ? I18n.tr("The Store service did not answer. Take a photo of the log instead.", store.lang) : r.ok ? r.said : r.error
         })
     }
 
@@ -43,7 +44,7 @@ Rectangle {
 
     // tries each place in turn; shows the end of the first file that has something in it
     function attempt(paths, n, tried) {
-        if (n >= paths.length) { shown = "No log found. Looked in:" + tried; return }
+        if (n >= paths.length) { shown = I18n.tr("No log found. Looked in:", store.lang) + tried; return }
         var url = paths[n].indexOf("file:") === 0 ? paths[n] : Qt.resolvedUrl(paths[n])
         var xhr = new XMLHttpRequest()
         xhr.onreadystatechange = function () {
@@ -51,7 +52,7 @@ Rectangle {
             var text = xhr.responseText
             if (text && text.length > 0) {
                 var lines = text.split("\n")
-                found = url + "  (" + lines.length + " lines, the last " + Math.min(lines.length, 90) + " shown)"
+                found = url + "  (" + lines.length + I18n.tr(" lines, the last ", store.lang) + Math.min(lines.length, 90) + I18n.tr(" shown)", store.lang)
                 shown = lines.slice(Math.max(0, lines.length - 90)).join("\n")
                 flick.contentY = Math.max(0, logText.height - flick.height)
             } else attempt(paths, n + 1, tried + "\n  " + url)
@@ -73,15 +74,15 @@ Rectangle {
                 onClicked: diag.load(index)
             }
         }
-        StoreButton { u: diag.u; width: 124 * u; height: 64 * u; textSize: 24; kind: "text"; label: "Reload"; onClicked: diag.load(diag.which) }
-        StoreButton { u: diag.u; width: 124 * u; height: 64 * u; textSize: 24; kind: "text"; label: "Close"; onClicked: diag.visible = false }
+        StoreButton { u: diag.u; width: 124 * u; height: 64 * u; textSize: 24; kind: "text"; label: I18n.tr("Reload", store.lang); onClicked: diag.load(diag.which) }
+        StoreButton { u: diag.u; width: 124 * u; height: 64 * u; textSize: 24; kind: "text"; label: I18n.tr("Close", store.lang); onClicked: diag.visible = false }
     }
     StoreButton {
         id: saveButton
         u: diag.u
         anchors.top: bar.bottom; anchors.topMargin: 10 * u; x: 16 * u
         width: 260 * u; height: 64 * u
-        label: "Save to USB"; textSize: 24
+        label: I18n.tr("Save to USB", store.lang); textSize: 24
         active: !diag.saving
         onClicked: diag.save()
     }
@@ -97,7 +98,7 @@ Rectangle {
         id: where
         anchors.top: saveButton.bottom; anchors.topMargin: 10 * u; x: 16 * u; width: parent.width - 32 * u
         wrapMode: Text.WrapAnywhere; color: M.text2; font.pixelSize: 16 * u
-        text: "screen: " + Qt.resolvedUrl("main.qml") + (diag.found !== "" ? "\nfile: " + diag.found : "")
+        text: I18n.tr("screen: ", store.lang) + Qt.resolvedUrl("main.qml") + (diag.found !== "" ? "\nfile: " + diag.found : "")
     }
     Flickable {
         id: flick

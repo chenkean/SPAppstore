@@ -1,11 +1,13 @@
 // SPAppstore - where a search is typed, or rather asked for: the keyboard covers the screen (Keyboard.qml).
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Rectangle {
+    property string lang: "en"
     id: field
     property real u: 1
-    property string label: "Search"
+    property string label: I18n.tr("Search", lang)
     property string text: ""
     property string hint: ""                      // what is there without a text
     signal asked()
@@ -21,7 +23,7 @@ Rectangle {
         u: field.u
         visible: field.text !== ""
         anchors.right: parent.right; width: 72 * u; height: parent.height; kind: "icon"
-        label: "Clear search"; icon: "icon-clear.png"
+        label: I18n.tr("Clear search", lang); icon: "icon-clear.png"
         onClicked: field.cleared()
     }
 }

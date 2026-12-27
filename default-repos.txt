@@ -4,3 +4,6 @@
 # Other lines starting with # are ignored. One after "#off " is in the list but switched off.
 aaayd/SPAppstore-Repo
 #off aaayd/SPAppstore-SampleRepo
+https://gitcode.com/chenfenkean/sensus-appstore
+https://gitcode.com/chenfenkean/SPAppstore-Repo
+https://sensus.yuzhoutong.xyz/v1/spappstore.json

@@ -171,7 +171,13 @@ static int fetch_index(const char *url, const char *etag, st_buf *body, js_arena
 static int assumed_main(const char *url)
 {
   u32 at = github_name(url, 0, 0);
-  return at && st_eq(url + at, "main/spappstore.json");
+  if (at) return st_eq(url + at, "main/spappstore.json");
+  at = gitcode_name(url, 0, 0);
+  if (at) {
+    const char *q = url + at;
+    return st_istarts(q, "?ref=main") && (q[9] == 0 || q[9] == '&');
+  }
+  return 0;
 }
 
 typedef struct { st_app old[ST_MAX_OLD]; u32 n; } old_list;
@@ -360,7 +366,7 @@ static void read_branches(u32 job, st_repo *repos, u32 nrepos, u32 edits)
   int rc = 0;
   pl_now(&today, &seconds);
   for (i = 0; i < nrepos && rc >= 0 && !stopped(); i++) {
-    if (repos[i].off || !github_name(repos[i].url, 0, 0) || (!repos[i].loaded && !repos[i].picked)) continue;
+    if (repos[i].off || (!github_name(repos[i].url, 0, 0) && !gitcode_name(repos[i].url, 0, 0)) || (!repos[i].loaded && !repos[i].picked)) continue;
     if (!g_all && repos[i].branches[0] && repos[i].branches_day == today) continue;
     job_phase(job, "looking for branches", 0);
     job_app(job, repos[i].name);

@@ -1,12 +1,13 @@
 // SPAppstore - the tabs, with a line under the one that is open.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Item {
     id: bar
     property var store                            // Store.qml: the state, and what can be asked of it
     property real u: store.u
-    property var names: ["Apps", "Installed", "Repositories"]
+    property var names: [I18n.tr("Apps", store.lang), I18n.tr("Installed", store.lang), I18n.tr("Repositories", store.lang)]
     property int current: store.tabs.indexOf(store.tab)
 
     height: 80 * u

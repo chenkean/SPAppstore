@@ -1,6 +1,7 @@
 // SPAppstore - the lines above the lists: what is going on, and what needs an answer.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Column {
     id: lines
@@ -15,7 +16,7 @@ Column {
             id: restartText
             x: 24 * u; y: 12 * u; width: parent.width - 48 * u; wrapMode: Text.WordWrap
             color: M.onWarnCard; font.pixelSize: 24 * u
-            text: "Some changes to apps are not finished yet: they show after the next restart of the unit."
+            text: I18n.tr("Some changes to apps are not finished yet: they show after the next restart of the unit.", store.lang)
         }
     }
     Rectangle {                           // 3.1 or 3.2?
@@ -25,7 +26,7 @@ Column {
             id: ihuText
             x: 24 * u; y: 14 * u; width: parent.width - 48 * u; wrapMode: Text.WordWrap
             color: M.text; font.pixelSize: 24 * u
-            text: "Which IHU does this car have? The 3.1 is only in 90-series cars built from week 46 of 2017 to week 16 of 2018. Later cars have the 3.2."
+            text: I18n.tr("Which IHU does this car have? The 3.1 is only in 90-series cars built from week 46 of 2017 to week 16 of 2018. Later cars have the 3.2.", store.lang)
                   + (store.st && store.st.board ? "\nBoard " + store.st.board : "")
         }
         Row {
@@ -36,7 +37,7 @@ Column {
                     u: store.u
                     width: 180 * u; height: 64 * u
                     kind: (store.st && store.st.ihu === modelData) ? "good" : "filled"
-                    label: "IHU " + modelData
+                    label: I18n.tr("IHU ", store.lang) + modelData
                     onClicked: { store.ihuAsk = false; store.act("/api/ihu?version=" + modelData) }
                 }
             }
@@ -48,17 +49,17 @@ Column {
         Text {
             x: 24 * u; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 250 * u; elide: Text.ElideRight
             color: M.onInfoCard; font.pixelSize: 24 * u
-            text: "Homebrew " + store.upd.version + " is available  (" + store.sizeText(store.upd.size) + ")"
+            text: "Homebrew " + store.upd.version + I18n.tr(" is available  (", store.lang) + store.sizeText(store.upd.size) + ")"
         }
         StoreButton {
             u: store.u
             anchors.right: parent.right; anchors.rightMargin: 12 * u; anchors.verticalCenter: parent.verticalCenter
             width: 180 * u; height: 60 * u
-            label: "Update"
+            label: I18n.tr("Update", store.lang)
             textSize: 24
-            onClicked: store.ask("Update Homebrew to " + store.upd.version + "?",
-                                 "The new version is downloaded and checked, then the Store's service starts again with it. Your repositories and installed apps stay as they are.",
-                                 "/api/selfupdate", "Updating Homebrew")
+            onClicked: store.ask(I18n.tr("Update Homebrew to ", store.lang) + store.upd.version + "?",
+                                 I18n.tr("The new version is downloaded and checked, then the Store's service starts again with it. Your repositories and installed apps stay as they are.", store.lang),
+                                 "/api/selfupdate", I18n.tr("Updating Homebrew", store.lang))
         }
     }
     Rectangle {                           // several apps have a newer version: all at once. One of them has its button in the list
@@ -70,7 +71,7 @@ Column {
         Column {
             x: 24 * u; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 250 * u; spacing: 2 * u
             Text { width: parent.width; elide: Text.ElideRight; color: M.text; font.pixelSize: 25 * u
-                   text: store.updates.length === updatesCard.all ? store.updates.length + " apps have an update" : store.updates.length + " of " + updatesCard.all + " updates can go in together" }
+                   text: store.updates.length === updatesCard.all ? store.updates.length + I18n.tr(" apps have an update", store.lang) : store.updates.length + I18n.tr(" of ", store.lang) + updatesCard.all + I18n.tr(" updates can go in together", store.lang) }
             Text { width: parent.width; elide: Text.ElideRight; color: M.text2; font.pixelSize: 21 * u; textFormat: Text.PlainText
                    text: store.namesOf(store.updates, 99) }
         }
@@ -78,7 +79,7 @@ Column {
             u: store.u
             anchors.right: parent.right; anchors.rightMargin: 12 * u; anchors.verticalCenter: parent.verticalCenter
             width: 180 * u; height: 60 * u; kind: "good"
-            label: "Update all"
+            label: I18n.tr("Update all", store.lang)
             textSize: 24
             onClicked: store.updateAll()
         }
@@ -90,7 +91,7 @@ Column {
             id: netText
             x: 24 * u; anchors.verticalCenter: parent.verticalCenter; width: parent.width - (allowButton.visible ? 330 : 32) * u
             wrapMode: Text.Wrap; color: M.danger; font.pixelSize: 22 * u
-            text: (store.apps.length > 0 ? "No connection. The apps are those listed the last time. " : "") + store.netError()
+            text: (store.apps.length > 0 ? I18n.tr("No connection. The apps are those listed the last time. ", store.lang) : "") + store.netError()
         }
         StoreButton {
             u: store.u
@@ -98,9 +99,9 @@ Column {
             visible: store.online && !store.st.allowed
             anchors.right: parent.right; anchors.rightMargin: 12 * u; anchors.verticalCenter: parent.verticalCenter
             width: 290 * u; height: 60 * u
-            label: "Allow internet access"
+            label: I18n.tr("Allow internet access", store.lang)
             textSize: 24
-            onClicked: store.ask("Allow internet access?", "The unit's firewall may be blocking this app. This adds a permission for outgoing secure web connections and name lookups. It covers the whole unit, not only this app. Nothing incoming is opened, and you can take it back on the Repositories tab.",
+            onClicked: store.ask(I18n.tr("Allow internet access?", store.lang), I18n.tr("The unit's firewall may be blocking this app. This adds a permission for outgoing secure web connections and name lookups. It covers the whole unit, not only this app. Nothing incoming is opened, and you can take it back on the Repositories tab.", store.lang),
                                  "/api/allow?on=1")
         }
     }
@@ -111,7 +112,7 @@ Column {
             id: pendingText
             x: 24 * u; y: 12 * u; width: parent.width - 48 * u; wrapMode: Text.WordWrap
             color: M.onWarnCard; font.pixelSize: 24 * u
-            text: "An update of Homebrew is partly in place. The rest follows by itself when its files are no longer in use."
+            text: I18n.tr("An update of Homebrew is partly in place. The rest follows by itself when its files are no longer in use.", store.lang)
         }
     }
     JobBanner { store: lines.store; width: parent.width }
@@ -122,6 +123,6 @@ Column {
     Text {
         visible: !store.online
         width: parent.width; wrapMode: Text.WordWrap; color: M.text2; font.pixelSize: 26 * u
-        text: "Waiting for the Store service. If this stays, tap the i, then Logs, and take a photo of what it says."
+        text: I18n.tr("Waiting for the Store service. If this stays, tap the i, then Logs, and take a photo of what it says.", store.lang)
     }
 }

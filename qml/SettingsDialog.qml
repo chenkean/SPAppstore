@@ -1,6 +1,7 @@
 // SPAppstore - what the user can choose: opened with the gear in the header. The service keeps all of it.
 import QtQuick 2.0
 import "Material.js" as M
+import "i18n.js" as I18n
 
 Rectangle {
     id: settings
@@ -23,11 +24,11 @@ Rectangle {
         Item {
             id: top
             x: 28 * u; y: (store.widget ? 12 : 28) * u; width: parent.width - 56 * u; height: 72 * u
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "Settings"; color: M.text; font.pixelSize: 34 * u }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: I18n.tr("Settings", store.lang); color: M.text; font.pixelSize: 34 * u }
             StoreButton {
                 u: settings.u
                 anchors.right: parent.right; width: 150 * u; height: 72 * u; kind: "text"
-                label: "Close"
+                label: I18n.tr("Close", store.lang)
                 onClicked: settings.visible = false
             }
         }
@@ -46,29 +47,37 @@ Rectangle {
             Column {
                 id: body
                 width: parent.width; spacing: (store.widget ? 8 : 20) * u
+                SettingRow {                          // screen language: English or Chinese
+                    u: settings.u
+                    width: parent.width
+                    title: I18n.tr("Language", store.lang)
+                    about: I18n.tr("Choose the language of this screen.", store.lang)
+                    button: store.lang === "zh" ? "中文" : "English"
+                    onClicked: store.lang = store.lang === "zh" ? "en" : "zh"
+                }
                 SettingRow {                          // Homebrew's own updates: the releases, or a beta branch
                     u: settings.u
                     width: parent.width
                     visible: store.upd.canBeta === true
-                    title: "Updates from: " + (store.upd.channel ? store.upd.channel + " (beta)" : "Releases")
-                    about: store.upd.channel ? "Betas are not tried in a car first, and may not work." : "Change this to try a beta."
-                    button: "Change"; active: store.online && !store.busy
+                    title: I18n.tr("Updates from: ", store.lang) + (store.upd.channel ? store.upd.channel + I18n.tr(" (beta)", store.lang) : I18n.tr("Releases", store.lang))
+                    about: store.upd.channel ? I18n.tr("Betas are not tried in a car first, and may not work.", store.lang) : I18n.tr("Change this to try a beta.", store.lang)
+                    button: I18n.tr("Change", store.lang); active: store.online && !store.busy
                     onClicked: { settings.visible = false; settings.channelAsked() }
                 }
                 SettingRow {                          // only where the hardware leaves the version open
                     u: settings.u
                     width: parent.width
                     visible: store.ihuOpen
-                    title: "IHU version: " + (settings.s.ihu ? settings.s.ihu.replace(", ", " or ") : "not known")
-                    about: "This car's hardware does not say which one it is."
-                    button: "Change IHU"; active: store.online
+                    title: I18n.tr("IHU version: ", store.lang) + (settings.s.ihu ? settings.s.ihu.replace(", ", I18n.tr(" or ", store.lang)) : I18n.tr("not known", store.lang))
+                    about: I18n.tr("This car's hardware does not say which one it is.", store.lang)
+                    button: I18n.tr("Change IHU", store.lang); active: store.online
                     onClicked: { settings.visible = false; store.ihuAsk = true }
                 }
                 SettingRow {
                     u: settings.u
                     width: parent.width
-                    title: "Override IHU checks"
-                    about: "Lets you install apps that are not made for this IHU. They may not work."
+                    title: I18n.tr("Override IHU checks", store.lang)
+                    about: I18n.tr("Lets you install apps that are not made for this IHU. They may not work.", store.lang)
                     on: settings.s.ihuAny === true; active: store.online
                     onClicked: store.act("/api/ihu-any?on=" + (on ? "0" : "1"))
                 }
@@ -76,16 +85,16 @@ Rectangle {
                     u: settings.u
                     width: parent.width
                     visible: store.discover !== null
-                    title: "Ask before adding repositories"
-                    about: "Shows a warning before one from Discover is added."
+                    title: I18n.tr("Ask before adding repositories", store.lang)
+                    about: I18n.tr("Shows a warning before one from Discover is added.", store.lang)
                     on: store.addAsk; active: store.online
                     onClicked: store.act("/api/ask?what=add&on=" + (on ? "0" : "1"))
                 }
                 SettingRow {
                     u: settings.u
                     width: parent.width
-                    title: "Ask before installing apps"
-                    about: "Shows a warning before an app is installed or updated on the Apps tab."
+                    title: I18n.tr("Ask before installing apps", store.lang)
+                    about: I18n.tr("Shows a warning before an app is installed or updated on the Apps tab.", store.lang)
                     on: store.installAsk; active: store.online
                     onClicked: store.act("/api/ask?what=install&on=" + (on ? "0" : "1"))
                 }
@@ -93,22 +102,22 @@ Rectangle {
                     u: settings.u
                     width: parent.width
                     visible: settings.s.logDays !== undefined
-                    title: "Delete old logs"
-                    about: "Logs of homebrew apps on the unit go after this time."
-                    button: settings.s.logDays ? store.count(settings.s.logDays, "day") : "Never"; active: store.online
+                    title: I18n.tr("Delete old logs", store.lang)
+                    about: I18n.tr("Logs of homebrew apps on the unit go after this time.", store.lang)
+                    button: settings.s.logDays ? store.count(settings.s.logDays, "day") : I18n.tr("Never", store.lang); active: store.online
                     onClicked: { settings.visible = false; settings.logDaysAsked() }
                 }
                 SettingRow {
                     u: settings.u
                     width: parent.width
-                    title: "Clear cache and logs"
-                    about: "Deletes the saved app lists, the pictures and the logs of homebrew apps."
-                    button: "Clear"; active: store.online && !store.busy
+                    title: I18n.tr("Clear cache and logs", store.lang)
+                    about: I18n.tr("Deletes the saved app lists, the pictures and the logs of homebrew apps.", store.lang)
+                    button: I18n.tr("Clear", store.lang); active: store.online && !store.busy
                     onClicked: {
                         settings.visible = false
-                        store.ask("Clear cache and logs?", "The saved app lists, the repositories Discover found and the app pictures are deleted, then read again. That needs an internet connection: without one the Apps tab stays empty.\n\n"
-                                  + "The logs of homebrew apps on the unit are deleted for good, apart from any that are being written right now.\n\n"
-                                  + "Your repositories, installed apps and settings stay.", "/api/cache/clear", "", "Clear")
+                        store.ask(I18n.tr("Clear cache and logs?", store.lang), "The saved app lists, the repositories Discover found and the app pictures are deleted, then read again. That needs an internet connection: without one the Apps tab stays empty.\n\n"
+                                  + I18n.tr("The logs of homebrew apps on the unit are deleted for good, apart from any that are being written right now.\n\n", store.lang)
+                                  + I18n.tr("Your repositories, installed apps and settings stay.", store.lang), "/api/cache/clear", "", I18n.tr("Clear", store.lang))
                     }
                 }
             }

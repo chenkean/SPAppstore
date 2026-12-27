@@ -90,12 +90,12 @@ static int refs_data(void *ctx, const u8 *p, u32 n)
   return 0;
 }
 
-/* asks github.com for the refs of "user/repo". 0: done; -1: it could not be reached; 1: it gave no list */
-static int refs_ask(refs_t *r, const char *name, char *err, u32 errcap)
+/* asks github.com or gitcode.com for the refs of "user/repo". 0: done; -1: it could not be reached; 1: it gave no list */
+static int refs_ask(refs_t *r, const char *host, const char *name, char *err, u32 errcap)
 {
   char url[300];
   st_sink sink;
-  st_fmt(url, sizeof url, "https://github.com/%s.git/info/refs?service=git-upload-pack", name);
+  st_fmt(url, sizeof url, "https://%s/%s.git/info/refs?service=git-upload-pack", host, name);
   memset(&sink, 0, sizeof sink);
   sink.data = refs_data; sink.ctx = r; sink.max = ANSWER_MAX;
   err[0] = 0;
@@ -112,7 +112,7 @@ int tags_read(const char *name, const char *prefix, char *list, u32 cap)
   list[0] = 0;
   if (r) {
     r->prefix = prefix; r->list = list; r->cap = cap;
-    rc = refs_ask(r, name, err, sizeof err);
+    rc = refs_ask(r, "github.com", name, err, sizeof err);
     if (!rc && r->bad) { rc = 1; st_copy(err, sizeof err, "not a list of tags"); }
   }
   if (rc) pl_log("tags of %s: %s", name, err);
@@ -120,20 +120,22 @@ int tags_read(const char *name, const char *prefix, char *list, u32 cap)
   return rc;
 }
 
-/* fills in the branches of a GitHub repository. 0: done, or not on GitHub; -1: github.com could not be
+/* fills in the branches of a GitHub or GitCode repository. 0: done, or not on GitHub/GitCode; -1: could not be
  * reached; 1: it gave no list. What was known before stays unless there is something newer. */
 int branches_read(st_repo *repo)
 {
   st_repo *now;
   refs_t *r;
-  char name[200], err[160];
+  char name[200], err[160], host[64] = "github.com";
   int rc = 0;
-  if (!github_name(repo->url, name, sizeof name)) return 0;
+  if (github_name(repo->url, name, sizeof name)) { /* on GitHub */ }
+  else if (gitcode_name(repo->url, name, sizeof name)) { st_copy(host, sizeof host, "gitcode.com"); }
+  else return 0;
   now = pl_alloc(sizeof *now);
   r = pl_alloc(sizeof *r);
   if (now && r) {
     r->prefix = "refs/heads/"; r->repo = now; r->list = now->branches; r->cap = sizeof now->branches;
-    rc = refs_ask(r, name, err, sizeof err);
+    rc = refs_ask(r, host, name, err, sizeof err);
     if (!rc && (r->bad || !now->branches[0])) { rc = 1; st_copy(err, sizeof err, "no branches in the answer"); }
     if (!rc) {
       st_copy(repo->branches, sizeof repo->branches, now->branches);
@@ -157,15 +159,26 @@ int branch_next(const char **p, char *out, u32 cap)
   return 1;
 }
 
-/* the branch an address is on; "" when it is not on GitHub. A branch may have slashes in its name, and a
- * folder may follow it: the longest known branch that fits is the one. */
+/* the branch an address is on; "" when it is not on GitHub or GitCode. A branch may have slashes in its
+ * name, and a folder may follow it: the longest known branch that fits is the one. */
 void branch_of(const st_repo *repo, char *out, u32 cap)
 {
   char name[BRANCH_NAME_MAX + 4];
   const char *p = repo->branches, *ref;
   u32 at = github_name(repo->url, 0, 0), i, best = 0;
   out[0] = 0;
-  if (!at) return;
+  if (!at) {
+    /* GitCode API: the branch is in ?ref= */
+    const char *q = st_find(repo->url, "?ref=");
+    if (q) {
+      const char *br = q + 5;
+      u32 len = 0;
+      while (br[len] && br[len] != '&' && len + 1 < cap) len++;
+      memcpy(out, br, len);
+      out[len] = 0;
+    }
+    return;
+  }
   ref = repo->url + at;
   while (branch_next(&p, name, sizeof name - 1)) {
     i = st_len(name);
@@ -180,6 +193,19 @@ int branch_url(const st_repo *repo, const char *branch, char *out, u32 cap)
 {
   char now[200];
   u32 at = github_name(repo->url, 0, 0);
+  if (!at) {
+    /* GitCode API: replace the value of ?ref= */
+    const char *q = st_find(repo->url, "?ref=");
+    u32 plen;
+    if (!q) return 0;
+    plen = (u32)(q - repo->url);
+    if (plen + 6 + st_len(branch) + 1 > cap) return 0;
+    st_copy(out, cap, repo->url);
+    out[plen] = 0;
+    st_cat(out, cap, "?ref=");
+    st_cat(out, cap, branch);
+    return 1;
+  }
   branch_of(repo, now, sizeof now);
   if (!at || st_len(repo->url) - st_len(now) + st_len(branch) + 1 > cap) return 0;
   st_copy(out, at + 1, repo->url);
