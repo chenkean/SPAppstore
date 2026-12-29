@@ -39,7 +39,7 @@ Rectangle {
              : !f.supported ? I18n.tr("Your IHU is not supported for this application", store.lang)
              : f.state === "foreign" ? I18n.tr("Already on the unit, not installed by Homebrew, which leaves it alone.", store.lang)
              : f.state === "conflict" ? I18n.tr("Conflicts with ", store.lang) + f.conflict + I18n.tr(", which is installed: both have the same ID.", store.lang)
-             : f.state === "update" || f.state === "older" ? I18n.tr("Version ", store.lang) + f.installedVersion + " is installed."
+             : f.state === "update" || f.state === "older" ? I18n.tr("Version ", store.lang) + f.installedVersion + I18n.tr(" is installed.", store.lang)
              : f.state === "installed" ? I18n.tr("This version is installed.", store.lang) : I18n.tr("Not installed yet.", store.lang)
     }
 
@@ -82,9 +82,9 @@ Rectangle {
             anchors.top: title.bottom; anchors.topMargin: 44 * u; x: 28 * u; width: parent.width - 56 * u; wrapMode: Text.WordWrap
             visible: !dialog.fresh || dialog.files.length === 0; color: M.text2; font.pixelSize: 26 * u
             text: !dialog.fresh ? I18n.tr("Reading the USB stick...", store.lang)
-                  : dialog.dir !== "" ? "There are no .vbf files and no folders in here."
-                  : !dialog.usb.stick ? "No USB stick found. Plug one in: its .vbf files and folders are listed here after a few seconds."
-                                      : "There are no .vbf files on the USB stick, and no folders."
+                  : dialog.dir !== "" ? I18n.tr("There are no .vbf files and no folders in here.", store.lang)
+                  : !dialog.usb.stick ? I18n.tr("No USB stick found. Plug one in: its .vbf files and folders are listed here after a few seconds.", store.lang)
+                                      : I18n.tr("There are no .vbf files on the USB stick, and no folders.", store.lang)
         }
         ListView {
             id: list
@@ -108,7 +108,7 @@ Rectangle {
                 Text { x: 102 * u; y: (row.folder ? 34 : 12) * u; width: parent.width - 306 * u; elide: Text.ElideRight
                        text: modelData.name; color: row.usable ? M.text : M.text3; font.pixelSize: 29 * u }
                 Text { visible: !row.folder; x: 102 * u; y: 52 * u; width: parent.width - 306 * u; elide: Text.ElideMiddle
-                       text: (modelData.version !== "" ? modelData.version + "  |  " : "") + store.sizeText(modelData.size) + (modelData.name !== modelData.file ? "  |  " + modelData.file : "")
+                       text: (modelData.version !== "" ? modelData.version + I18n.tr("  |  ", store.lang) : "") + store.sizeText(modelData.size) + (modelData.name !== modelData.file ? I18n.tr("  |  ", store.lang) + modelData.file : "")
                        color: row.usable ? M.text2 : "#6b6e6d"; font.pixelSize: 20 * u }
                 Text { visible: !row.folder; x: 102 * u; y: 82 * u; width: parent.width - 306 * u; height: 70 * u; wrapMode: Text.WordWrap
                        maximumLineCount: 2; elide: Text.ElideRight
@@ -125,7 +125,7 @@ Rectangle {
                 }
             }
             footer: Text { width: list.width; height: dialog.usb.more > 0 ? 60 * u : 0; visible: dialog.usb.more > 0; verticalAlignment: Text.AlignVCenter
-                           text: "and " + dialog.usb.more + " more, which are not shown"; color: M.text2; font.pixelSize: 21 * u }
+                           text: I18n.tr("and ", store.lang) + dialog.usb.more + I18n.tr(" more, which are not shown", store.lang); color: M.text2; font.pixelSize: 21 * u }
         }
     }
 }

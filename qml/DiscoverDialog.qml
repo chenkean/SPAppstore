@@ -72,7 +72,7 @@ Rectangle {
     function search(text) { opened = ""; query = text.trim(); filter(); list.positionViewAtBeginning() }
     function show(everything) { opened = ""; all = everything; fresh = ({}); filter(); list.positionViewAtBeginning() }
     function countText(text) {
-        if (text.trim() === "") return "Type part of a repository's name, its address or the name of an app."
+        if (text.trim() === "") return I18n.tr("Type part of a repository's name, its address or the name of an app.", store.lang)
         var n = pick(fits(text)).length
         return n === 0 ? I18n.tr("Nothing matches so far.", store.lang) : n === 1 ? I18n.tr("1 repository matches.", store.lang) : n + I18n.tr(" repositories match.", store.lang)
     }
@@ -155,8 +155,8 @@ Rectangle {
                 width: parent.width; wrapMode: Text.WordWrap; color: M.text2; font.pixelSize: 23 * u
                 text: dialog.working ? (dialog.finding.total > 0 ? I18n.tr("Reading repository ", store.lang) + Math.min(dialog.finding.checked + 1, dialog.finding.total) + I18n.tr(" of ", store.lang) + dialog.finding.total + "..." : I18n.tr("Searching GitHub...", store.lang))
                       : dialog.shown.length > 0 ? ""
-                      : dialog.found.length === 0 ? (dialog.finding.error !== "" ? "" : "No repositories were found.")
-                      : dialog.query === "" ? "You have added every repository that was found."
+                      : dialog.found.length === 0 ? (dialog.finding.error !== "" ? "" : I18n.tr("No repositories were found.", store.lang))
+                      : dialog.query === "" ? I18n.tr("You have added every repository that was found.", store.lang)
                       : dialog.hiddenAdded > 0 ? "\"" + dialog.query + I18n.tr("\" only matches repositories that you have added.", store.lang)
                       : "Nothing matches \"" + dialog.query + I18n.tr("\". If you know the address of a repository, use Add repository.", store.lang)
                 visible: text !== ""; textFormat: Text.PlainText
@@ -230,7 +230,7 @@ Rectangle {
                     Text { width: parent.width; elide: Text.ElideMiddle; textFormat: Text.PlainText
                            text: modelData.full; color: M.primary; font.pixelSize: 21 * u }
                     Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText
-                           text: store.count(modelData.apps, "app") + (modelData.names !== "" && !row.open ? ": " + modelData.names : ""); color: M.text2; font.pixelSize: 20 * u }
+                           text: store.count(modelData.apps, I18n.tr("app", store.lang)) + (modelData.names !== "" && !row.open ? ": " + modelData.names : ""); color: M.text2; font.pixelSize: 20 * u }
                 }
                 StoreButton {
                     u: dialog.u
@@ -239,7 +239,7 @@ Rectangle {
                     label: row.added ? I18n.tr("Added", store.lang) : I18n.tr("Add", store.lang)
                     active: !row.added && store.online && !store.busy
                     onClicked: if (!store.addAsk) store.act("/api/repo/add?url=" + encodeURIComponent(modelData.full))
-                               else store.ask(I18n.tr("Add this repository?", store.lang), modelData.full + "\n\nIts apps are then offered on the Apps tab. Apps have full access to the head unit, so add it only if you trust the person who publishes it.",
+                               else store.ask(I18n.tr("Add this repository?", store.lang), modelData.full + "\n\n" + I18n.tr("Its apps are then offered on the Apps tab. Apps have full access to the head unit, so add it only if you trust the person who publishes it.", store.lang),
                                          "/api/repo/add?url=" + encodeURIComponent(modelData.full), "", "", "/api/ask?what=add&on=0")
                 }
                 Chevron { u: dialog.u; open: row.open; anchors.right: parent.right; anchors.rightMargin: 78 * u; y: 100 * u }
@@ -266,7 +266,7 @@ Rectangle {
                         }
                     }
                     Text { visible: row.open && dialog.openApps.length > 0 && modelData.apps > dialog.openApps.length; width: parent.width; color: M.text2; font.pixelSize: 20 * u
-                           text: "and " + (modelData.apps - dialog.openApps.length) + I18n.tr(" more", store.lang) }
+                           text: I18n.tr("and ", store.lang) + (modelData.apps - dialog.openApps.length) + I18n.tr(" more", store.lang) }
                 }
             }
             footer: Text { width: list.width; height: visible ? 64 * u : 0; visible: !dialog.working && dialog.finding.skipped > 0 && dialog.found.length > 0

@@ -31,7 +31,7 @@ Rectangle {
             delegate: ChoiceRow {
                 u: keep.u
                 width: list.width; current: modelData === keep.days
-                name: modelData === 0 ? I18n.tr("Never", store.lang) : I18n.tr("After ", store.lang) + store.count(modelData, "day")
+                name: modelData === 0 ? I18n.tr("Never", store.lang) : I18n.tr("After ", store.lang) + store.count(modelData, I18n.tr("day", store.lang))
                 onClicked: { keep.visible = false; if (!current) store.act("/api/logs/keep?days=" + modelData) }
             }
         }

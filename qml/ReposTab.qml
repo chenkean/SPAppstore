@@ -40,13 +40,13 @@ Item {
         }
         Rectangle { visible: store.canAuto; x: 20 * u; y: 116 * u; width: parent.width - 40 * u; height: 1; color: M.line }
         Text { visible: store.canAuto; x: 24 * u; y: 117 * u; width: parent.width - 170 * u; height: 74 * u; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-               text: store.autoAdd && store.discover.looking ? "Looking for new repositories..." : "Add repositories automatically"; color: M.text; font.pixelSize: 24 * u }
+               text: store.autoAdd && store.discover.looking ? I18n.tr("Looking for new repositories...", store.lang) : I18n.tr("Add repositories automatically", store.lang); color: M.text; font.pixelSize: 24 * u }
         StoreSwitch {                             // the same switch is in the settings
             u: store.u * 1.2
             visible: store.canAuto
             anchors.right: parent.right; anchors.rightMargin: 20 * store.u; y: 118 * store.u
             width: 104 * store.u; height: 72 * store.u
-            label: "Add repositories automatically"
+            label: I18n.tr("Add repositories automatically", store.lang)
             on: store.autoAdd; active: store.online
             onClicked: store.act("/api/auto-add?on=" + (store.autoAdd ? "0" : "1"))
         }
@@ -95,10 +95,10 @@ Item {
         }
     }
 
-    function nameOf(r) { return r.name !== "" ? r.name : r.on === false ? store.repoText(r) : r.error !== "" ? "Could not be read" : "Not read yet" }
+    function nameOf(r) { return r.name !== "" ? r.name : r.on === false ? store.repoText(r) : r.error !== "" ? I18n.tr("Could not be read", store.lang) : I18n.tr("Not read yet", store.lang) }
     function about(r) {
-        return r.on === false ? "Off: its apps are not shown" : r.error !== "" ? r.error
-             : r.loaded ? store.count(r.apps, "app") + (r.auto === true ? ", added automatically" : "") + (r.noBranches ? ", branches could not be read" : "") : store.looking ? "Reading..." : ""
+        return r.on === false ? I18n.tr("Off: its apps are not shown", store.lang) : r.error !== "" ? r.error
+             : r.loaded ? store.count(r.apps, I18n.tr("app", store.lang)) + (r.auto === true ? I18n.tr(", added automatically", store.lang) : "") + (r.noBranches ? I18n.tr(", branches could not be read", store.lang) : "") : store.looking ? I18n.tr("Reading...", store.lang) : ""
     }
 
     SwipeList {
@@ -159,7 +159,7 @@ Item {
         Text {
             visible: store.online && store.repos.length === 0
             x: tabList.rowX + 4 * u; width: tabList.width - 8 * u; wrapMode: Text.WordWrap; color: M.text2; font.pixelSize: 24 * u
-            text: I18n.tr("None yet. ", store.lang) + (repos.canDiscover ? I18n.tr("Discover shows public ones to choose from. ", store.lang) : "") + "With Add repository you type a GitHub name (user/repo) or a web address."
+            text: I18n.tr("None yet. ", store.lang) + (repos.canDiscover ? I18n.tr("Discover shows public ones to choose from. ", store.lang) : "") + I18n.tr("With Add repository you type a GitHub name (user/repo) or a web address.", store.lang)
         }
     }
 }

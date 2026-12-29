@@ -75,7 +75,7 @@ Rectangle {
                     model: parent.keys
                     Rectangle {
                         property real one: (kb.width - 24 * u - 9 * 6 * u) / 10
-                        property string label: modelData === " " ? "Space" : modelData
+                        property string label: modelData === " " ? I18n.tr("Space", lang) : modelData
                         width: modelData === " " ? 8 * one + 7 * 6 * u : modelData === "CLEAR" ? 2 * one + 6 * u : one; height: 78 * u; radius: 16 * u
                         color: (modelData === "SHIFT" && kb.shift) ? M.tonal : M.raised
                         Text { anchors.centerIn: parent; color: "white"; font.pixelSize: (parent.label.length > 1 ? 20 : 30) * u

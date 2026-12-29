@@ -17,7 +17,7 @@ SwipeList {
         Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         Rectangle { anchors.fill: parent; radius: parent.radius; color: M.primary; opacity: touch.pressed ? 0.08 : 0
                     Behavior on opacity { NumberAnimation { duration: 140 } } }
-        MouseArea { id: touch; property string label: "Details of " + modelData.name; visible: store.details; width: parent.width; height: 180 * u; onClicked: tabList.toggle(modelData.id, row) }
+        MouseArea { id: touch; property string label: I18n.tr("Details of ", store.lang) + modelData.name; visible: store.details; width: parent.width; height: 180 * u; onClicked: tabList.toggle(modelData.id, row) }
         Chevron { u: store.u; visible: store.details; open: row.open; anchors.right: parent.right; anchors.rightMargin: 36 * u; y: 24 * u }
         AppDetails {
             id: more

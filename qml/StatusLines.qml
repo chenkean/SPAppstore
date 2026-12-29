@@ -26,7 +26,7 @@ Column {
             id: offText
             x: 24 * u; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 180 * u; wrapMode: Text.Wrap; textFormat: Text.PlainText
             color: M.onWarnCard; font.pixelSize: 22 * u
-            text: "Updates in the background are off. " + (store.back ? store.back.off : "")
+            text: I18n.tr("Updates in the background are off. ", store.lang) + (store.back ? store.back.off : "")
         }
         StoreButton {
             u: store.u

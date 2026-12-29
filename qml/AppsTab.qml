@@ -61,7 +61,7 @@ Item {
         // or where the filter hides something: it has to be there to be switched off
         visible: appsTab.query !== "" || store.offers.length > (store.widget ? 3 : 0) || appsTab.hiddenApps > 0 || !appsTab.supportedOnly
         width: parent.width - supportedChip.width - 12 * u; height: visible ? 72 * u : 0
-        text: appsTab.query; hint: "Search for apps"
+        text: appsTab.query; hint: I18n.tr("Search for apps", store.lang)
         onAsked: appsTab.searchAsked()
         onCleared: appsTab.search("")
     }
@@ -70,7 +70,7 @@ Item {
         u: store.u
         visible: field.visible
         anchors.right: parent.right
-        text: "Supported"; label: "Supported apps only"
+        text: I18n.tr("Supported", store.lang); label: I18n.tr("Supported apps only", store.lang)
         on: appsTab.supportedOnly
         onClicked: appsTab.filter(!on)
     }
@@ -96,7 +96,7 @@ Item {
             Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Rectangle { anchors.fill: parent; radius: parent.radius; color: M.primary; opacity: touch.pressed ? 0.08 : 0
                         Behavior on opacity { NumberAnimation { duration: 140 } } }
-            MouseArea { id: touch; property string label: "Details of " + app.name; visible: store.details; width: parent.width; height: appRow.low; onClicked: tabList.toggle(appRow.key, appRow) }
+            MouseArea { id: touch; property string label: I18n.tr("Details of ", store.lang) + app.name; visible: store.details; width: parent.width; height: appRow.low; onClicked: tabList.toggle(appRow.key, appRow) }
             LetterIcon { u: store.u; size: 88; x: 20 * u; y: Math.round((appRow.low - height) / 2)
                          picture: store.pictureOf(app); name: app.name; appId: app.id; dim: appRow.unsupported }
             Column {

@@ -20,9 +20,9 @@ Rectangle {
         mixed = false
         for (i = 1; i < list.length; i++) if (list[i].name.toLowerCase() !== list[0].name.toLowerCase()) mixed = true
         from = inst && offer.app.state !== "conflict" ? store.sourceOf(inst) : -1
-        about.text = mixed ? "These are different apps with the same ID. The unit can only have one of them."
-                   : from >= 0 ? inst.name + " " + inst.version + " is installed from " + store.repoText(store.repos[from]) + ", and gets its updates from there."
-                   : offer.app.name + " is in " + list.length + " of your repositories. It gets its updates from the one you choose."
+        about.text = mixed ? I18n.tr("These are different apps with the same ID. The unit can only have one of them.", store.lang)
+                   : from >= 0 ? inst.name + " " + inst.version + " " + I18n.tr("is installed from ", store.lang) + store.repoText(store.repos[from]) + I18n.tr(", and gets its updates from there.", store.lang)
+                   : offer.app.name + I18n.tr(" is in ", store.lang) + list.length + I18n.tr(" of your repositories. It gets its updates from the one you choose.", store.lang)
         visible = true
         rows.positionViewAtBeginning()
     }
@@ -34,7 +34,7 @@ Rectangle {
         radius: 28 * u; color: M.dialog
         MouseArea { anchors.fill: parent }        // a touch on the box does not close it
         Text { id: title; x: 28 * u; y: 24 * u; width: parent.width - 56 * u; elide: Text.ElideRight
-               text: sources.mixed ? "Which app?" : "Which repository?"; color: M.text; font.pixelSize: 34 * u }
+               text: sources.mixed ? I18n.tr("Which app?", store.lang) : I18n.tr("Which repository?", store.lang); color: M.text; font.pixelSize: 34 * u }
         Text { id: about; anchors.top: title.bottom; anchors.topMargin: 8 * u; x: 28 * u; width: parent.width - 56 * u; wrapMode: Text.Wrap
                textFormat: Text.PlainText; color: M.text2; font.pixelSize: 23 * u }
         ListView {

@@ -40,7 +40,7 @@ Rectangle {
                 u: info.u
                 visible: store.telemetry !== null && store.telemetry.again === true
                 width: parent.width; height: 72 * u; kind: "tonal"
-                label: "Share car metrics again"
+                label: I18n.tr("Share car metrics again", store.lang)
                 onClicked: { info.visible = false; info.shareAsked() }
             }
             Row {
