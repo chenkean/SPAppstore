@@ -53,6 +53,29 @@ stop that. [How it works](docs/technical.md#repositories)
 
 If the car says *"a newer version is installed"*, see [Installing onto a real head unit](docs/car-install.md).
 
+## Chinese screen
+
+The whole of Homebrew is in **Chinese** as shipped: every label, button, notice and dialog. Switch to English at any time under **Settings → Language**; the choice is remembered, and the service is told about it, so the repositories you add are read in the order below.
+
+How it works: every string on the screen is written in English in the QML files, and wrapped in `I18n.tr("English", store.lang)`. The Chinese words live in [qml/i18n.js](qml/i18n.js): one dictionary (`ZH`) that maps each English string to its Chinese one. A string missing from the dictionary falls back to English, so nothing is ever left untranslated by accident.
+
+To improve the Chinese, or to add another language, edit that dictionary: the key is the English string exactly as it appears in the QML, the value is what the screen says. Run `python tools/preview.py` to see the screen without a car.
+
+## GitCode repositories
+
+Homebrew reads repositories on **GitCode** as well as on GitHub, so a repository does not have to be on GitHub to be added.
+
+Which host is tried first follows the language of the screen:
+
+| Screen language | `user/repo` is read from | then |
+|---|---|---|
+| Chinese (default) | GitCode | GitHub |
+| English | GitHub | GitCode |
+
+When the first host has no index there, or cannot be reached at all, the same repository is tried on the other host, and the address Homebrew keeps becomes the one that worked. A GitCode address is read through its API v5 `raw` endpoint, which serves packages too.
+
+Every other address form works on both hosts: `gitcode.com/user/repo`, `user/repo@branch`, `gitcode.com/user/repo/tree/branch/folder`, and full `https://` addresses. [Making and adding repositories](docs/repositories.md) lists them all.
+
 ## Build it yourself
 
 You need Python 3.9 or newer, Git and an internet connection for the first build.
@@ -81,6 +104,7 @@ has the rules and a C file that does it for you.
 ## More information
 
 * [Making and adding repositories](docs/repositories.md)
+* [The Chinese dictionary](qml/i18n.js): how the screen is translated, and how to add words to it
 * [Get your app listed by default](https://github.com/aaayd/SPAppstore-Repo#add-your-app): make a pull request to SPAppstore-Repo
 * [Where apps write their logs](docs/logging.md): for everyone who makes an app
 * [Updating the app](docs/updating.md)
