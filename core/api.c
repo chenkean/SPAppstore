@@ -150,7 +150,10 @@ static void handle(int s)
     pl_free(pic);
   }
   else if (!post) { status = 404; result(&out, "Unknown address."); }
-  else if (st_eq(path, "/api/refresh")) result(&out, store_start_refresh(!query(q, "auto", arg, sizeof arg)) ? "Another job is running." : 0);
+  else if (st_eq(path, "/api/refresh")) {
+    if (query(q, "lang", arg, sizeof arg)) g_st.lang = st_ieq(arg, "zh");   /* the screen's language: user/repo is read on GitCode first when it is Chinese */
+    result(&out, store_start_refresh(!query(q, "auto", arg, sizeof arg)) ? "Another job is running." : 0);
+  }
   else if (st_eq(path, "/api/cache/clear")) result(&out, store_cache_clear());
   else if (st_eq(path, "/api/discover")) result(&out, discover_look(query(q, "again", arg, sizeof arg) && st_eq(arg, "1")));
   else if (st_eq(path, "/api/repo/add")) {

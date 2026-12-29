@@ -96,7 +96,7 @@ static int search(found *all, u32 *n, char *err, u32 errcap)
   for (i = rc ? 0 : i->child; i && *n < FOUND_MAX; i = i->next) {
     const char *full = js_str(js_get(i, "repository_info"), "full_name", "");
     if (!st_eq(js_str(i, "path", ""), "spappstore.json") || st_len(full) >= sizeof all->full) continue;
-    expand_repo(full, url, sizeof url);               /* it has to be user/repo and nothing else */
+    expand_repo(full, url, sizeof url, g_st.lang);               /* it has to be user/repo and nothing else */
     if (!github_name(url, name, sizeof name) || !st_eq(name, full)) continue;
     for (k = 0; k < *n && !st_ieq(all[k].full, full); k++) {}
     if (k < *n) continue;

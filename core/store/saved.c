@@ -81,7 +81,7 @@ static void add_repo_line(const char *line)
   while (line[n] && line[n] != '\r' && line[n] != '\n' && n + 1 < sizeof typed) { typed[n] = line[n]; n++; }
   typed[n] = 0;
   if (!n || typed[0] == '#') return;
-  expand_repo(typed, url, sizeof url);
+  expand_repo(typed, url, sizeof url, g_st.lang);
   if (!http_url_ok(url) || g_st.nrepos >= ST_MAX_REPOS) return;
   for (i = 0; i < g_st.nrepos; i++) if (st_ieq(g_st.repos[i].url, url)) { if (off) g_st.repos[i].off = 1; return; }
   memset(&g_st.repos[g_st.nrepos], 0, sizeof(st_repo));
@@ -132,7 +132,7 @@ static void load_update_source(void)
     for (n = 0; p[n] && p[n] != '\r' && p[n] != '\n' && n + 1 < sizeof line; n++) line[n] = p[n];
     line[n] = 0;
     if (n && line[0] != '#') {
-      expand_repo(line, g_st.update_url, sizeof g_st.update_url);
+      expand_repo(line, g_st.update_url, sizeof g_st.update_url, g_st.lang);
       if (!http_url_ok(g_st.update_url)) g_st.update_url[0] = 0;
     }
     while (*p && *p != '\n') p++;
@@ -213,6 +213,7 @@ void store_init(void)
 {
   char tmp[300];
   pl_mkdirs(g_st.data_dir);
+  g_st.lang = 1;                                    /* the screen is in Chinese by default: user/repo is read on GitCode first */
   data_path(tmp, sizeof tmp, "tmp");
   pl_rmtree(tmp);                                     /* leftovers of an interrupted job */
   pl_mkdirs(tmp);

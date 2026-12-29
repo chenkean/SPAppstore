@@ -16,7 +16,7 @@ int store_repo_add(const char *input, char *err, u32 errcap)
   char url[300];
   u32 i;
   while (*input == ' ') input++;
-  expand_repo(input, url, sizeof url);
+  expand_repo(input, url, sizeof url, g_st.lang);
   if (!http_url_ok(url)) { st_copy(err, errcap, "Enter a GitHub repository as user/repo, or a web address. Only https is allowed."); return -1; }
   pl_lock();
   for (i = 0; i < g_st.nrepos; i++) {
@@ -273,7 +273,7 @@ static u32 read_index(u32 ridx, st_repo *repo, st_app *found, u32 nfound, old_li
     return nfound;
   }
   if (rc == 1 && repo->picked) st_copy(err, sizeof err, "There is no app list (spappstore.json) on this branch.");
-  else if (rc == 1 && alt_url(repo->url, alt, sizeof alt) &&
+  else if ((rc == 1 || rc == -1) && alt_url(repo->url, alt, sizeof alt) &&      /* no index, or it could not be reached: the same repository on the other host */
       fetch_index(alt, 0, &body, &arena, &root, tag, err2, sizeof err2) == 0) {
     pl_log("repository %s is read from %s", repo->url, alt);
     st_copy(repo->url, sizeof repo->url, alt);

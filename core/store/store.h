@@ -71,6 +71,7 @@ typedef struct {
   char app_dir[200], data_dir[200];   /* the Store's own folders */
   char qt_root[64], icon_root[64];    /* \HDD3\Qt and \SD\Qt on the unit */
   st_repo repos[ST_MAX_REPOS]; u32 nrepos;
+  u32 lang;                            /* the screen's language: 1 = Chinese, so a repository typed as user/repo is read on GitCode first */
   st_app apps[ST_MAX_APPS]; u32 napps;
   st_app old[ST_MAX_OLD]; u32 nold;   /* what the repositories list as "versions": older ones that can be gone back to */
   st_inst inst[ST_MAX_INSTALLED]; u32 ninst;

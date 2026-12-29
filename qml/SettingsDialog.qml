@@ -53,7 +53,7 @@ Rectangle {
                     title: I18n.tr("Language", store.lang)
                     about: I18n.tr("Choose the language of this screen.", store.lang)
                     button: store.lang === "zh" ? "中文" : "English"
-                    onClicked: store.lang = store.lang === "zh" ? "en" : "zh"
+                    onClicked: { store.lang = store.lang === "zh" ? "en" : "zh"; store.act("/api/refresh") }   // the service reads user/repo on the other host from now on
                 }
                 SettingRow {                          // Homebrew's own updates: the releases, or a beta branch
                     u: settings.u

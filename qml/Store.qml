@@ -154,7 +154,7 @@ Rectangle {
                 if (s.repos.length > 0 || (s.update && s.update.source)) {
                     lookedAt = Date.now()
                     lookTries++
-                    request("POST", "/api/refresh?auto=1", function (r) { if (r && r.ok) seenJob = true; poll() })
+                    request("POST", "/api/refresh?auto=1&lang=" + lang, function (r) { if (r && r.ok) seenJob = true; poll() })
                 }
             }
         })
@@ -184,9 +184,10 @@ Rectangle {
     // "answered", if given, is called when the state after it is there
     function act(path, answered) {
         var add = path.indexOf("/api/repo/add") === 0
+        var rp = path === "/api/refresh" ? path + "?lang=" + lang : path   // the service reads user/repo on GitCode first when the screen is Chinese
         notice = ""
         if (looking && !add && path.indexOf("/api/repo/") === 0) lookWanted = true         // it stops the refresh: do that again
-        request("POST", path, function (r) {
+        request("POST", rp, function (r) {
             if (!r) notice = I18n.tr("The Store service did not answer.", lang)
             else if (!r.ok) notice = r.error
             else if (add || path === "/api/allow?on=1" || path === "/api/cache/clear") { act("/api/refresh"); return }      // read it, or try again, at once

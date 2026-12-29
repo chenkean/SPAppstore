@@ -41,7 +41,7 @@ int discover_forget(void);                                     /* -1: it is bein
 void discover_load(void);
 
 /* address.c */
-void expand_repo(const char *in, char *out, u32 cap);          /* as typed -> the address of the index */
+void expand_repo(const char *in, char *out, u32 cap, u32 lang);     /* as typed -> the address of the index; lang: Chinese reads GitCode first */
 void repo_label(const char *url, char *out, u32 cap);          /* and back, as short as it can be typed */
 int alt_url(const char *url, char *out, u32 cap);              /* where else to look; 0 when there is nowhere */
 int safe_ref(const char *s);                                   /* can it be a branch in an address */

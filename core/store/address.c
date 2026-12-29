@@ -97,7 +97,9 @@ static int gitcode_address(char *g, char *out, u32 cap)
  *   https://...                                  used as given
  * An address that names a folder rather than an index is completed when it is
  * first read (see alt_url). */
-void expand_repo(const char *in, char *out, u32 cap)
+/* in: what the user typed; out: the address of the index. lang: the screen's language;
+ * a repository typed as user/repo is read on GitCode first when it is in Chinese, on GitHub when it is not */
+void expand_repo(const char *in, char *out, u32 cap, u32 lang)
 {
   char buf[300];
   const char *q;
@@ -117,6 +119,7 @@ void expand_repo(const char *in, char *out, u32 cap)
   if (scheme) return;
   for (i = 0; q[i] && q[i] != '/'; i++) if (q[i] == '.' || q[i] == ':') host = 1;
   if (host || st_ieq(q, "localhost") || st_istarts(q, "localhost/")) st_fmt(out, cap, "https://%s", q);
+  else if (lang) gitcode_address(buf, out, cap);            /* Chinese screen: GitCode first */
   else github_address(buf, out, cap);                 /* GitHub user names have no dots */
 }
 
@@ -207,26 +210,62 @@ u32 gitcode_name(const char *url, char *name, u32 cap)
   return 0;
 }
 
-/* Where else to look when "url" holds no index: spappstore.json in the folder it
- * names, or the "master" branch where "main" was assumed. 0 when there is nowhere. */
+/* Where else to look when "url" holds no index: the same repository on the other
+ * host (GitCode <-> GitHub), or the "master" branch where "main" was assumed.
+ * 0 when there is nowhere else. */
 int alt_url(const char *url, char *out, u32 cap)
 {
+  static const char API[] = "https://gitcode.com/api/v5/repos/", RAW[] = "https://raw.githubusercontent.com/";
   static const char MAIN[] = "/main/spappstore.json";
   u32 n = st_len(url);
-  if (st_istarts(url, "https://gitcode.com/api/v5/repos/")) {
-    /* the branch is in the query: try the other name when one was assumed */
-    const char *q = st_find(url, "?ref=");
+  if (st_istarts(url, API)) {
+    /* GitCode -> GitHub: /api/v5/repos/u/r/raw/path?ref=b -> raw.githubusercontent.com/u/r/b/path */
+    const char *p = url + sizeof API - 1, *q;
+    char user[128], repo[128], path[200], ref[64] = "main";
+    u32 i;
+    for (i = 0; p[i] && p[i] != '/' && i < sizeof user - 1; i++) user[i] = p[i];
+    user[i] = 0;
+    if (!safe_word(user, st_len(user)) || p[i] != '/') return 0;
+    p += i + 1;
+    for (i = 0; p[i] && p[i] != '/' && i < sizeof repo - 1; i++) repo[i] = p[i];
+    repo[i] = 0;
+    if (!safe_word(repo, st_len(repo)) || p[i] != '/' || !st_istarts(p + i + 1, "raw/")) return 0;
+    p += i + 5;
+    q = st_find(p, "?ref=");
     if (q) {
-      u32 plen = (u32)(q - url);
-      const char *br = q + 5;
-      if ((st_eq(br, "main") || st_eq(br, "master")) && plen + 12 < cap) {
-        st_copy(out, cap, url);
-        out[plen] = 0;
-        st_cat(out, cap, st_eq(br, "main") ? "?ref=master" : "?ref=main");
-        return 1;
-      }
-    }
-    return 0;
+      u32 plen = (u32)(q - p);
+      if (plen >= sizeof path) return 0;
+      st_copy(path, sizeof path, p);
+      path[plen] = 0;                                    /* the path stops where the branch begins */
+      if (!safe_ref(q + 5)) return 0;
+      st_copy(ref, sizeof ref, q + 5);
+    } else st_copy(path, sizeof path, p);
+    while (st_len(path) > 1 && path[st_len(path) - 1] == '/') path[st_len(path) - 1] = 0;
+    if (!safe_ref(path)) return 0;
+    st_fmt(out, cap, "%s%s/%s/%s/%s", RAW, user, repo, ref, path);
+    return 1;
+  }
+  if (st_istarts(url, RAW)) {
+    /* GitHub -> GitCode: raw.githubusercontent.com/u/r/b/path -> /api/v5/repos/u/r/raw/path?ref=b */
+    const char *p = url + sizeof RAW - 1, *q;
+    char user[128], repo[128], path[200], ref[64] = "main";
+    u32 i;
+    for (i = 0; p[i] && p[i] != '/' && i < sizeof user - 1; i++) user[i] = p[i];
+    user[i] = 0;
+    if (!safe_word(user, st_len(user)) || p[i] != '/') return 0;
+    p += i + 1;
+    for (i = 0; p[i] && p[i] != '/' && i < sizeof repo - 1; i++) repo[i] = p[i];
+    repo[i] = 0;
+    if (!safe_word(repo, st_len(repo)) || p[i] != '/') return 0;
+    p += i + 1;
+    for (i = 0; p[i] && p[i] != '/' && i < sizeof ref - 1; i++) ref[i] = p[i];
+    ref[i] = 0;
+    if (!safe_ref(ref) || p[i] != '/') return 0;
+    st_copy(path, sizeof path, p + i + 1);
+    while (st_len(path) > 1 && path[st_len(path) - 1] == '/') path[st_len(path) - 1] = 0;
+    if (!safe_ref(path)) return 0;
+    st_fmt(out, cap, "%s%s/%s/raw/%s?ref=%s", API, user, repo, path, ref);
+    return 1;
   }
   if (st_find(url, "?") || st_find(url, "#")) return 0;
   if (ends_with(url, MAIN)) {
