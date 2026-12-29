@@ -41,8 +41,9 @@ void store_state_json(st_buf *b)
   ihu_text(g_st.ihu_can, label, sizeof label);
   sb_fmt(b, ",\"ihuCan\":\"%s\",\"board\":\"%s\",\"ihuAny\":%s", label, g_st.board, g_st.ihu_any ? "true" : "false");
   sb_fmt(b, ",\"autostart\":\"0x%08X\"", autostart_id());
-  sb_fmt(b, ",\"addAsk\":%s,\"installAsk\":%s", g_st.unasked[ASK_ADD] ? "false" : "true", g_st.unasked[ASK_INSTALL] ? "false" : "true");
-  sb_fmt(b, ",\"logDays\":%u", g_st.log_days);
+  sb_fmt(b, ",\"addAsk\":%s,\"installAsk\":%s,\"uninstallAsk\":%s", g_st.unasked[ASK_ADD] ? "false" : "true", g_st.unasked[ASK_INSTALL] ? "false" : "true",
+         g_st.unasked[ASK_UNINSTALL] ? "false" : "true");
+  sb_fmt(b, ",\"logDays\":%u,\"details\":%s,\"autoAdd\":%s", g_st.log_days, g_st.details ? "true" : "false", g_st.auto_add ? "true" : "false");
   sb_fmt(b, ",\"allowed\":%s", allow_active() ? "true" : "false");
   sb_fmt(b, ",\"update\":{\"source\":%s,\"available\":%s,\"pending\":%s,\"size\":%u,\"version\":",
          g_st.update_url[0] ? "true" : "false", g_st.update.id ? "true" : "false", g_st.update_pending ? "true" : "false",
@@ -60,10 +61,13 @@ void store_state_json(st_buf *b)
   usb_json(b);
   discover_json(b);
   queue_json(b);
+  background_json(b);
+  telemetry_json(b);
+  notify_json(b);
   sb_str(b, ",\"repos\":[");
   for (i = 0; i < g_st.nrepos; i++) {
     st_repo *r = &g_st.repos[i];
-    sb_fmt(b, "%s{\"index\":%u,\"apps\":%u,\"loaded\":%s,\"on\":%s,\"url\":", i ? "," : "", i, r->apps, r->loaded ? "true" : "false", r->off ? "false" : "true");
+    sb_fmt(b, "%s{\"index\":%u,\"apps\":%u,\"loaded\":%s,\"on\":%s,\"auto\":%s,\"url\":", i ? "," : "", i, r->apps, r->loaded ? "true" : "false", r->off ? "false" : "true", auto_is(r->url) ? "true" : "false");
     sb_json(b, r->url);
     repo_label(r->url, label, sizeof label);
     sb_str(b, ",\"label\":"); sb_json(b, label);
@@ -97,6 +101,11 @@ void store_state_json(st_buf *b)
     sb_str(b, ",\"installedVersion\":"); sb_json(b, s ? s->version : "");
     sb_str(b, ",\"conflict\":"); sb_json(b, other ? other->name : "");
     versions_json(b, "versions", a->repo, a->id);
+    if (g_st.details) {
+      sb_str(b, ",\"url\":"); sb_json(b, a->url);
+      sb_str(b, ",\"sha256\":"); sb_json(b, a->sha256);
+      sb_str(b, ",\"folder\":"); sb_json(b, s && !other ? root : "");
+    }
     icon_json(b, a, other ? 0 : s);
     sb_str(b, "}");
   }
@@ -109,6 +118,7 @@ void store_state_json(st_buf *b)
     sb_str(b, ",\"repo\":"); sb_json(b, s->repo);
     repo_label(s->repo, label, sizeof label);
     sb_str(b, ",\"repoLabel\":"); sb_json(b, label);
+    if (g_st.details) { app_root(root, sizeof root, s->id); sb_str(b, ",\"folder\":"); sb_json(b, root); }
     icon_json(b, 0, s);
     previous_json(b, s->id);
     sb_str(b, "}");

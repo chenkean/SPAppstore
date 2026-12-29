@@ -7,9 +7,9 @@ An app store for Volvo SPA Sensus head units. It shows up in the car as **Homebr
 repositories, then install, update and remove apps from the centre display.
 
 > [!CAUTION]
-> **Installing unofficial software can permanently damage your car's head unit.** This software is provided as is, with no warranty. You use it entirely at your own risk, and the authors accept no responsibility for any damage. It is only known to work on an **IHU 3.2**.
+> **Installing unofficial software can permanently damage your car's head unit.** This software is provided as is, with no warranty. You use it entirely at your own risk, and the authors accept no responsibility for any damage. **IHU 3.0, 3.1 and 3.2 are all fully supported.**
 >
-> **IHU 3.0 and 3.1: never install 1.1.3 or anything older.** Owners report that the unit then restarts again and again. Later versions are made to prevent that, but **have not been tried on a 3.0 or 3.1 yet**.
+> **IHU 3.0 and 3.1: never install 1.1.3 or anything older.** Those old versions can make the unit restart again and again. Use the [latest release](../../releases/latest).
 >
 > **Does your unit keep restarting?** See [A unit that keeps restarting](docs/car-install.md#a-unit-that-keeps-restarting).
 >
@@ -37,8 +37,19 @@ the steps above: open **Repositories** and press **Install from USB**. The versi
 To find apps, open **Repositories** and press **Discover**: it lists public repositories on GitHub, each with an **Add** button. Touch a repository to see which apps are in it.
 [How to keep yours off that list](docs/repositories.md#being-found-or-not).
 
+**Add repositories automatically**, on the same tab and in the settings, adds everything Discover finds, whenever Homebrew is opened. It is off
+as shipped, and installs nothing. A repository you remove is not added again.
+
+On the **Apps** tab, tap every app you want: they are downloaded and installed one after the other, and each shows how far it is.
 When two or more apps have a newer version, **Update all** on the **Apps** and **Installed** tabs updates them one after the other. You can
 go on using Homebrew meanwhile.
+
+**Update in the background** in the settings does that by itself when the car starts, for Homebrew too. It is off as shipped, begins with a
+test run, and switches itself off if anything crashes. [How it works](docs/background.md)
+
+**Notifications** in the settings has the car tell you about updates, new apps and new repositories, and about each app that is installed or updated. They
+are on as shipped, and each kind has its own switch. For new repositories Discover searches once a day; switch *New repositories* off to
+stop that. [How it works](docs/technical.md#repositories)
 
 If the car says *"a newer version is installed"*, see [Installing onto a real head unit](docs/car-install.md).
 
@@ -73,6 +84,8 @@ has the rules and a C file that does it for you.
 * [Get your app listed by default](https://github.com/aaayd/SPAppstore-Repo#add-your-app): make a pull request to SPAppstore-Repo
 * [Where apps write their logs](docs/logging.md): for everyone who makes an app
 * [Updating the app](docs/updating.md)
+* [Updates in the background](docs/background.md)
+* [What Homebrew shares, if you say yes](docs/telemetry.md): the full list, and what is never sent
 * [Automatic builds and releases](docs/releasing.md)
 * [Technical notes](docs/technical.md): how it works, what is tested and what is still open
 
@@ -80,6 +93,10 @@ has the rules and a C file that does it for you.
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md): use it, change it and pass it on for any noncommercial purpose. Selling it, or
 copies or changed versions of it, is not allowed. The source can be read by anyone, but this is not an "open source" licence.
+
+> [!IMPORTANT]
+> **It is strictly against the licence of this software to charge people for installing it.** The same goes for charging for, or for
+> installing, any application that implements the repository solution of this software, in whole or in part, changed or not.
 
 It does not cover the apps in anyone's repository: those are separate programs under their authors' own terms. The code
 by others keeps its own licences ([THIRD-PARTY.md](THIRD-PARTY.md)).

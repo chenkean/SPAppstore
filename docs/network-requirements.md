@@ -83,10 +83,11 @@ With flags `0` the call also returns 0, but the unit's own block still wins.
 
 * Why StreamCore alone let through only the third address: it may open only the address it resolved
   itself, or the opening may have come a moment later.
-* Whether the hard permit works without StreamCore. Not tested; keep both.
+* Whether the hard permit works without StreamCore. Not tested; keep both. [Updates in the background](background.md) depend on it: there is no
+  screen to register the host.
 * Hosts other than `raw.githubusercontent.com`. Release downloads, from which the Store takes its own updates, go through
   `github.com` and `release-assets.githubusercontent.com`; they work on a PC and are not tried in a car yet.
-* `www.gitgrep.com`, which Discover asks: works on a PC, not tried in a car yet.
+* `www.gitgrep.com` and `api.github.com`, which Discover asks: work on a PC, not tried in a car yet.
 * The phone (Bluetooth) route.
 
 ## Code

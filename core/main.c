@@ -9,16 +9,18 @@
 #include "platform/platform.h"
 #include "net/net.h"
 #include "store/store.h"
+#include "store/internal.h"
 
 #ifndef ST_BUILD
 #define ST_BUILD "dev"
 #endif
 
-static int g_slow;
+static int g_slow, g_quick, g_any_cpu;
 #ifndef ST_IHU
 static int g_permit;
 #endif
 
+static volatile int g_first;                          /* the look at how the last start ended is done */
 static int g_unit_started;                            /* by the unit, not by the Store itself */
 
 static void say_start(int installer)
@@ -45,6 +47,8 @@ static int start(const char *root, const char *app_dir, u16 port, int installer)
   pl_init(root);
   memset(&g_st, 0, sizeof g_st);
   g_st.slow = g_slow;
+  g_st.quick = g_quick;
+  g_st.any_cpu = g_any_cpu;
   g_st.unit_started = g_unit_started;
   st_copy(g_st.app_dir, sizeof g_st.app_dir, app_dir);
   for (i = 0; app_dir[i]; i++) if (app_dir[i] == '\\') last = i;     /* ...\0x000000C1\app -> ...\0x000000C1\data */
@@ -61,7 +65,7 @@ static int start(const char *root, const char *app_dir, u16 port, int installer)
   st_fmt(path, sizeof path, "%s\\handover", g_st.data_dir);
   handover = installer || pl_exists(path);
   for (i = 0; !pl_single_instance(); i++) {
-    if (!handover || i >= 100) { pl_log("already running, leaving"); return 0; }
+    if (!handover || i >= 100) { pl_log("already running, leaving"); g_first = 1; return 0; }
     pl_sleep(200);
   }
   pl_delete(path);
@@ -70,6 +74,8 @@ static int start(const char *root, const char *app_dir, u16 port, int installer)
     say_start(installer);
   }
   if (installer) { update_installer(); return 1; }
+  background_first();                                 /* before anything that could go wrong again */
+  g_first = 1;
   arbiter_restore();
   if (update_on_start()) return 1;
 
@@ -91,6 +97,7 @@ static int start(const char *root, const char *app_dir, u16 port, int installer)
   store_init();
   store_finish_update();
   api_serve(port);
+  background_end();
   if (g_st.relaunch) update_relaunch();
   return 1;
 }
@@ -140,6 +147,7 @@ int ihu_main(void)
     g_unit_started = a.argc >= 3 && !installer;
     if (a.argc >= 3 && !installer && (h = CreateThread(0, 0, serve, 0, 0, &tid)) != 0) {
       CloseHandle(h);
+      for (i = 0; i < 500 && !g_first; i++) pl_sleep(10);       /* the unit's own code comes in only after that */
       return svc_qt_run(&a.argc, a.argv);            /* started by the unit: register with it */
     }
   }
@@ -151,7 +159,7 @@ int ihu_main(void)
 
 int main(int argc, char **argv)
 {
-  const char *root = 0;
+  const char *root = 0, *cpu = 0;
   char args[500];
   u32 port = ST_PORT, web = 0;
   int i, installer = 0, plain = 0, no_rename = 0;
@@ -165,13 +173,27 @@ int main(int argc, char **argv)
     else if (st_eq(argv[i], "--installer")) installer = 1;
     else if (st_eq(argv[i], "--by-store")) g_unit_started = 0;  /* given to a service that the Store starts itself */
     else if (st_eq(argv[i], "--permit")) g_permit = 1;          /* test: ask a view for the network, as on the unit */
+    else if (st_eq(argv[i], "--permit-map") && i + 1 < argc) { g_permit = 1; permit_map(argv[++i]); }
+    else if (st_eq(argv[i], "--cpu") && i + 1 < argc) cpu = argv[++i];      /* test: only looks at the programs in <root>\\app, for this IHU */
+    else if (st_eq(argv[i], "--any-cpu")) g_any_cpu = 1;        /* test: the PC's own service is no program for the unit */
+    else if (st_eq(argv[i], "--telemetry") && i + 1 < argc) telemetry_url(argv[++i]);      /* test: where the report goes */
+    else if (st_eq(argv[i], "--quick")) g_quick = 1;            /* test: see background.c */
     else if (st_eq(argv[i], "--slow")) g_slow = 1;              /* preview: slow enough to watch the progress */
   }
   if (!root) return 2;
+  if (cpu) {
+    char err[256];
+    const char *why;
+    pl_init(root);
+    g_st.ihu = st_eq(cpu, "3.2") ? IHU_32 : IHU_30;
+    why = cpu_check("\\app", "Hello.exe", err, sizeof err);
+    if (why) pl_write_all("\\cpu.txt", why, st_len(why));
+    return why != 0;
+  }
   http_allow_plain(plain);
   http_test_web((u16)web);
   update_no_rename(no_rename);
-  st_fmt(args, sizeof args, "--root \"%s\" --port %u --by-store%s%s", root, port, plain ? " --allow-http" : "", no_rename ? " --no-rename" : "");
+  st_fmt(args, sizeof args, "--root \"%s\" --port %u --by-store%s%s%s", root, port, plain ? " --allow-http" : "", no_rename ? " --no-rename" : "", g_quick ? " --quick" : "");
   pl_spawn_args(args);
   start(root, "\\HDD3\\Qt\\0x000000C1\\app", (u16)port, installer);
   return 0;

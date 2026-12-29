@@ -306,14 +306,17 @@ static int exchange(const url_t *u, st_sink *sink, char *location, u32 loccap, i
   r.buf = pl_alloc(8192);
   line = pl_alloc(LINE_CAP);
   sb_init(&req);
-  sb_str(&req, "GET "); sb_str(&req, u->path);        /* sb_fmt is for short texts */
+  sb_str(&req, sink->post ? "POST " : "GET "); sb_str(&req, u->path);        /* sb_fmt is for short texts */
   sb_fmt(&req, " HTTP/1.1\r\nHost: %s", u->host);
   if (u->port != (u->tls ? 443 : 80)) sb_fmt(&req, ":%u", (u32)u->port);
   sb_str(&req, "\r\nUser-Agent: SPAppstore/" ST_VERSION "\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: keep-alive\r\n");
   if (sink->etag && sink->etag[0]) { sb_str(&req, "If-None-Match: "); sb_str(&req, sink->etag); sb_str(&req, "\r\n"); }
   if (sink->count) sb_fmt(&req, "Range: bytes=%u-%u\r\n", sink->from, sink->from + sink->count - 1);
+  if (sink->post) sb_fmt(&req, "Content-Type: application/json\r\nContent-Length: %u\r\n", sink->post_len);
   sb_str(&req, "\r\n");
+  if (sink->post) sb_add(&req, sink->post, sink->post_len);
   if (!r.buf || !line || req.failed) { st_copy(err, errcap, "Out of memory."); goto out; }
+  if (sink->post) sink->posted = 1;
   if (conn_write(c, req.p, req.len)) { *again = kept; conn_fail(c, err, errcap); goto out; }
 
   n = rd_line(&r, line, LINE_CAP);
@@ -438,6 +441,7 @@ static int get(get_t *g, const char *url, st_sink *sink, char *err, u32 errcap)
       g_dead[g_ndead++].port = g->u.port;
     }
     if (rc <= 0) return rc;
+    if (sink->post) { st_copy(err, errcap, "The server wants it sent somewhere else."); return -1; }
     http_resolve(g->cur, g->loc, g->next, sizeof g->next);
     st_copy(g->cur, sizeof g->cur, g->next);
   }

@@ -11,10 +11,16 @@ extern const QMetaObject *const qobject_meta_import __asm__("__imp_?staticMetaOb
 class StoreShell;
 StoreShell *shell_start(QQuickView *view);           /* before the QML is loaded */
 void shell_qml_loaded(StoreShell *shell);            /* after it */
+extern bool g_shown;                                 /* the window can be seen; the unit keeps the program running without */
 
 /* network.cpp */
 bool permit_start();                                 /* false: the service cannot ask this view for the network */
 void permit_stop();
+
+/* notices.cpp */
+void notices_init(QIVIBuiltInSystemUI *ui, HANDLE ivi);
+void notices_tick();                                 /* with each look at what the service wants */
+void notices_stop();
 
 /* self_install.cpp */
 bool view_is_staged();                               /* this is the staged copy, started as the installer */

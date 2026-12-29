@@ -123,6 +123,35 @@ installed"* message. So:
 If the car ever says *"a newer version is installed"*, you reused letters. Pick
 higher ones and rebuild.
 
+## Hidden `._` file that fails the install with "Newer version has been installed" error
+
+A **macOS** quirk, and a second cause of the *"a newer version is installed"*
+message that has nothing to do with the version letters above. When you copy the
+VBF onto a FAT32 stick, macOS also drops a hidden sidecar next to it —
+`._Homebrew_v1.0.0.vbf`. The unit reads that junk file as a broken second VBF
+and aborts, with *"File could not be read / a newer version has been installed."*
+
+The rule: the stick's root must hold **only the real `.vbf`**, nothing else that
+looks like one.
+
+**macOS** — remove the sidecar, then eject:
+
+```sh
+dot_clean -m /Volumes/YOUR_STICK
+```
+
+**Windows / Linux** — you won't create this file yourself, but if the stick ever
+passed through a Mac, delete any leftover `._*` files:
+
+```sh
+del /a "X:\._*"                   # Windows (cmd)
+rm -f /media/you/YOUR_STICK/._*   # Linux
+```
+
+Then confirm the root holds only the real `.vbf` (`ls -la`, `dir /a`, no `._`
+twin). Confirmed on IHU 3.2 — after that the stock `build.py car <XX>` VBF
+installs first try, no version bump needed.
+
 ## Over a Homebrew that is on the unit
 
 The unit writes the files one by one over the old ones. Up to 1.1.2 Homebrew's service runs from soon after the start

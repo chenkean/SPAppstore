@@ -1,6 +1,7 @@
 # Automatic builds and releases
 
-GitHub builds every push (`.github/workflows/build.yml`), runs both test suites, and publishes it if all is well:
+GitHub builds every push (`.github/workflows/build.yml`) and publishes it. `main` only if all tests pass; a beta as soon as it is
+built, without the test jobs, so that it can be tried in a car at once:
 
 | Push to | becomes | offered to |
 |---|---|---|
@@ -10,7 +11,8 @@ GitHub builds every push (`.github/workflows/build.yml`), runs both test suites,
 Pull requests are built and tested, no more. A push of several commits is one build; `[skip ci]` in the message of the last
 one makes none, for a change to the docs only.
 
-**A push to `main` reaches everybody's car.** The tests run on a PC. Try a change as a beta in a car first, then merge it.
+**A push to `main` reaches everybody's car.** The tests run on a PC, and for a beta GitHub does not run them: run
+them by hand, or open a pull request. Try a change as a beta in a car first, then merge it.
 
 ## Versions
 
@@ -23,7 +25,10 @@ is `BASE_BUILD` in that file; each later one is one higher. All branches share t
 | What cars compare | 1100 | 1101 | 1102 |
 | USB version letters | `BP` | `BQ` | `BR` |
 
-From build 7 on the letters are one further (`BU`): `BT` is that of `Homebrew_rescue.vbf` ([car-install.md](car-install.md#a-unit-that-keeps-restarting)).
+Builds skip the letters in `RESERVED` in `tools/ci-version.py`, which other files with the part number `31667039` have: `BT` is
+`Homebrew_rescue.vbf` ([car-install.md](car-install.md#a-unit-that-keeps-restarting)), `CC` a test build made by hand, `CD` FileExport PRO.
+The unit's installer refuses a file whose part number and letters are those it was given last, whichever app they came with. So
+when another app is packed for a USB stick, give it letters no build has had yet and add them there.
 
 Nothing is committed back, so there is nothing to pull. A failed build leaves a gap, which is fine.
 
@@ -31,7 +36,7 @@ For a bigger step, change both lines in `app.conf`, `1.2.0` with `1200` for exam
 next build will have (one more than the last on the Actions page). Never lower `Version`, and leave `FIRST` alone.
 
 **Use these builds in the car, not ones made by hand.** A VBF made on a PC takes letters that an automatic build may get
-as well, and a car refuses letters it already has. The letters last for 636 builds.
+as well, and a car refuses letters it already has. The letters last for 634 builds.
 
 ## Beta branches
 

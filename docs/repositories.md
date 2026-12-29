@@ -40,6 +40,11 @@ python tools/repo-tool.py check <user>/<repo>
 That downloads the published index and every package and runs the same checks,
 so it catches a file that did not upload or changed on the way.
 
+## The order on the Apps tab
+
+Updates come first, then what can be installed, then what is not for this IHU (if **Supported** is off), and what is installed
+last. In each of these the apps are in the order of the repositories, and of the index in each.
+
 ## The same app in several repositories
 
 What makes two entries the same app is the ID **and** the name (capitals do not matter). The Apps tab lists such an app once, with a small
@@ -68,13 +73,16 @@ is among them by itself, some time after it is published. To keep it off that pa
   opened. Until it has, or without a connection, the page shows what it knew the last time.
 * This only hides it from that page. **It is not private**: anyone who knows the address can still add it, and see it on GitHub.
   Homebrew cannot read a repository that is private on GitHub.
+* Users can switch on **Add repositories automatically**. Then each one that page would show goes into their list by itself. A later
+  `false` keeps it from being added to more lists, but does not take it out of those it is in.
 * One without apps is not shown either, nor one whose file cannot be read at that moment.
 
 At first the page leaves out what is in the user's list already; **All** shows those too. **Search** there looks for words in the name, the
 address and the names of the apps, so give your apps names that say what they are. A touch on a repository lists its apps, up to 64 of them, each with its `summary`.
 
-The search is that of [gitgrep.com](https://www.gitgrep.com), which needs no account. It does not know every repository, and gives
-30 results at most (December 2026). One that is missing there can be added by its address as ever.
+Three searches find them, none of which needs an account: [gitgrep.com](https://www.gitgrep.com) for the file itself, and GitHub's own for
+`spappstore` and for `sensus ihu` in the name, description, topics and README. **To be found, have the word `spappstore` in one of those**: the README that
+`repo-tool.py init` writes has it. Forks are left out, as they are mostly copies. One that is missing can be added by its address as ever.
 
 ## What users type
 
@@ -250,8 +258,9 @@ python tools/repo-tool.py add myrepo path/to/app-folder --version 1.0.0 --ihu 3.
 ```
 
 `--ihu` takes any of `3.0`, `3.1` and `3.2`, separated by commas. An update keeps
-them; `--ihu all` removes the limit. On another unit the app stays in the list,
-greyed out, with "Your IHU is not supported for this application", and the
+them; `--ihu all` removes the limit. On another unit the Apps tab leaves the app out at
+first; a tap on **Supported**, beside the search, shows it greyed out, with "Your IHU is
+not supported for this application". One that is installed already is always listed. The
 service refuses to install or update it whatever the screen asks. Stores older
 than 0.1.2 do not know the field and still offer the app.
 

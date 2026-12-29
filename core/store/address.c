@@ -247,7 +247,7 @@ int alt_url(const char *url, char *out, u32 cap)
   }
   if (st_istarts(url, RAW)) {
     /* GitHub -> GitCode: raw.githubusercontent.com/u/r/b/path -> /api/v5/repos/u/r/raw/path?ref=b */
-    const char *p = url + sizeof RAW - 1, *q;
+    const char *p = url + sizeof RAW - 1;
     char user[128], repo[128], path[200], ref[64] = "main";
     u32 i;
     for (i = 0; p[i] && p[i] != '/' && i < sizeof user - 1; i++) user[i] = p[i];

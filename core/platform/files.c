@@ -204,15 +204,19 @@ int pl_copy(const char *from, const char *to)
   return rc;
 }
 
-int pl_free_mb(const char *path)
+static u32 megabytes(DWORD lo, DWORD hi) { return hi >= 0x400 ? 0x7FFFFFFFu : (u32)((hi << 12) | (lo >> 20)); }
+
+int pl_space_mb(const char *path, u32 *size)
 {
   wchar_t w[MAX_PATH * 2];
   struct { DWORD lo, hi; } avail = { 0, 0 }, total = { 0, 0 }, fre = { 0, 0 };
   if (!wpath(path, w, MAX_PATH * 2)) return -1;
   if (!GetDiskFreeSpaceExW(w, (void *)&avail, (void *)&total, (void *)&fre)) return -1;
-  if (avail.hi >= 0x400) return 0x7FFFFFFF;
-  return (int)((avail.hi << 12) | (avail.lo >> 20));
+  if (size) *size = megabytes(total.lo, total.hi);
+  return (int)megabytes(avail.lo, avail.hi);
 }
+
+int pl_free_mb(const char *path) { return pl_space_mb(path, 0); }
 
 void *pl_read_all(const char *path, u32 *size, u32 max)
 {
@@ -227,6 +231,22 @@ void *pl_read_all(const char *path, u32 *size, u32 max)
   pl_close(f);
   if (b && size) *size = n;
   return b;
+}
+
+/* For a file the unit cannot do without: a new one put in its place would leave it without one between two renames.
+ * n may not be less than its size, as nothing here can make a file shorter. */
+int pl_overwrite(const char *path, const void *data, u32 n)
+{
+  wchar_t w[MAX_PATH * 2];
+  DWORD put = 0;
+  HANDLE f;
+  int rc = -1;
+  if (!wpath(path, w, MAX_PATH * 2)) return -1;
+  f = CreateFileW(w, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+  if (f == INVALID_HANDLE_VALUE) return -1;
+  if (GetFileSize(f, 0) <= n && WriteFile(f, data, n, &put, 0) && put == n) rc = FlushFileBuffers(f) ? 0 : -1;
+  CloseHandle(f);
+  return rc;
 }
 
 /* writes to a temporary name first so a power cut cannot leave half a file */

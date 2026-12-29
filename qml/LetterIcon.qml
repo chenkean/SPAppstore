@@ -10,11 +10,12 @@ Rectangle {
     property string appId: ""
     property string picture: ""                    // its address, or ""
     property bool dim: false
+    property real size: 68
     property bool shown: image.status === Image.Ready
-    width: 68 * u; height: 68 * u; radius: 20 * u
+    width: size * u; height: width; radius: width * 0.29
     color: shown ? "transparent" : dim ? M.dialog : M.tone(appId)[0]
     Text { anchors.centerIn: parent; visible: !tile.shown; text: tile.name.charAt(0).toUpperCase(); color: tile.dim ? M.text3 : M.tone(tile.appId)[1]
-           font.pixelSize: 34 * u; font.bold: true }
+           font.pixelSize: tile.width / 2; font.bold: true }
     Image { id: image; anchors.fill: parent; source: tile.picture; visible: tile.shown; opacity: tile.dim ? 0.4 : 1
             fillMode: Image.PreserveAspectFit; smooth: true; sourceSize.width: 136; sourceSize.height: 136 }
 }

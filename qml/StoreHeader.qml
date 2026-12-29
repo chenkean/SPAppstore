@@ -1,4 +1,4 @@
-// SPAppstore - the bar along the top: the name, the gear that opens SettingsDialog, and the "i" that opens InfoDialog.
+// SPAppstore - the bar along the top: the name, the gear that opens SettingsPage, and the "i" that opens InfoDialog.
 import QtQuick 2.0
 import "Material.js" as M
 import "i18n.js" as I18n

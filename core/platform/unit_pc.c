@@ -21,10 +21,15 @@ int pl_notify_install(int type, const char *id, const char *path)
   return -1;
 }
 int pl_open_app(const char *id) { return pl_notify_install(3, id, "-"); }     /* 3: this test's number for it */
-/* a file "boot": the stand-in was switched on 70 s before this program started */
+/* a file "boot": the stand-in was switched on 70 s before this program started, or when the number in it was the PC's */
 u32 pl_uptime(void)
 {
   static u32 t0;
+  u32 n = 0, at = 0;
+  char *t = pl_read_all("\\boot", &n, 16);
+  int told = t && n && st_parse_u32(t, &at);
+  pl_free(t);
+  if (told) return GetTickCount() - at;
   if (!t0) t0 = GetTickCount();
   return pl_exists("\\boot") ? GetTickCount() - t0 + 70000u : 0xFFFFFFFFu;
 }

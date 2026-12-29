@@ -117,7 +117,8 @@ def button_icons():
         d.polygon([pt(12 + x * r + sx * w, 12 + y * r + sy * w) for r, w in ((6, 2.3), (10, 1.5), (10, -1.5), (6, -2.3))], fill=255)
     d.ellipse([pt(4.6, 4.6), pt(19.4, 19.4)], fill=255)
     d.ellipse([pt(8.6, 8.6), pt(15.4, 15.4)], fill=0)
-    inks = {"check": (6, 46, 111, 0), "settings": (196, 199, 197, 0), "branch": (196, 199, 197, 0), "down": (196, 199, 197, 0)}         # onPrimary and text2 of qml/Material.js; the others are white
+    tick = check                                           # the same, on a filter that is on
+    inks = {"tick": (215, 227, 248, 0), "check": (6, 46, 111, 0), "settings": (196, 199, 197, 0), "branch": (196, 199, 197, 0), "down": (196, 199, 197, 0), "back": (227, 227, 227, 0)}         # onTonal, onPrimary text and text2 of qml/Material.js; the others are white
     branch, d = canvas()                                   # a line with three dots, one of them beside it
     d.line([pt(7, 6), pt(7, 18)], fill=255, width=round(2 * k))
     d.line([pt(17, 8), pt(17, 10), pt(15, 12.6), pt(7, 13.6)], fill=255, width=round(2 * k), joint="curve")
@@ -126,10 +127,69 @@ def button_icons():
         d.ellipse([pt(x - 1.2, y - 1.2), pt(x + 1.2, y + 1.2)], fill=0)
     down, d = canvas()
     d.polygon([pt(6.5, 9.5), pt(17.5, 9.5), pt(12, 15.4)], fill=255)
-    for name, pic in (("branch", branch), ("down", down), ("settings", gear), ("check", check), ("search", search), ("clear", clear), ("refresh", refresh), ("edit", edit), ("remove", remove)):
+    def stroke(d, *points, wide=2.2):                      # a line with round ends and corners
+        d.line([pt(*p) for p in points], fill=255, width=round(wide * k), joint="curve")
+        for x, y in points:
+            d.ellipse([pt(x - wide / 2, y - wide / 2), pt(x + wide / 2, y + wide / 2)], fill=255)
+
+    back, d = canvas()                                     # an arrow to the left: out of a page
+    stroke(d, (4.8, 12), (19.4, 12))
+    stroke(d, (11.4, 5.4), (4.8, 12), (11.4, 18.6))
+    install, d = canvas()                                  # an arrow down into a tray
+    stroke(d, (12, 3.6), (12, 14.6))
+    stroke(d, (7.2, 10), (12, 14.8), (16.8, 10))
+    stroke(d, (4, 15.6), (4, 20), (20, 20), (20, 15.6))
+    update, d = canvas()                                   # an arrow up from a line: to the next version
+    stroke(d, (12, 4.4), (12, 15.4))
+    stroke(d, (7.2, 9), (12, 4.2), (16.8, 9))
+    stroke(d, (5.4, 20), (18.6, 20))
+    blocked, d = canvas()                                  # not on this unit: a ring with a bar across
+    d.ellipse([pt(3.4, 3.4), pt(20.6, 20.6)], fill=255)
+    d.ellipse([pt(5.8, 5.8), pt(18.2, 18.2)], fill=0)
+    d.line([pt(6.6, 6.6), pt(17.4, 17.4)], fill=255, width=round(2.4 * k))
+    waiting, d = canvas()                                  # a clock
+    d.ellipse([pt(3.4, 3.4), pt(20.6, 20.6)], fill=255)
+    d.ellipse([pt(5.6, 5.6), pt(18.4, 18.4)], fill=0)
+    d.line([pt(12, 7.6), pt(12, 12.4), pt(15.4, 14.6)], fill=255, width=round(2 * k), joint="curve")
+    versions, d = canvas()                                 # a clock that runs back
+    d.ellipse([pt(4, 3.4), pt(21.2, 20.6)], fill=255)
+    d.ellipse([pt(6.2, 5.6), pt(19, 18.4)], fill=0)
+    d.polygon([pt(12.6, 12), pt(1, 12), pt(1, 19.5), pt(6.5, 19.5)], fill=0)
+    d.polygon([pt(1.4, 11), pt(8.8, 11), pt(5.1, 15.4)], fill=255)
+    d.line([pt(12.6, 7.6), pt(12.6, 12.4), pt(16, 14.6)], fill=255, width=round(2 * k), joint="curve")
+    text3 = (142, 145, 143, 0)                             # of qml/Material.js, as onGood and onInfoCard are
+    inks.update({"install": (211, 227, 253, 0), "update": (10, 56, 24, 0), "versions": (215, 227, 248, 0)})
+    inks.update({name: text3 for name in ("install-off", "update-off", "done", "blocked", "waiting")})
+    for name, pic in (("install", install), ("install-off", install), ("update", update), ("update-off", update), ("done", check), ("blocked", blocked),
+                      ("waiting", waiting), ("versions", versions), ("branch", branch), ("back", back), ("down", down), ("settings", gear), ("check", check), ("tick", tick), ("search", search), ("clear", clear), ("refresh", refresh), ("edit", edit), ("remove", remove)):
         out = Image.new("RGBA", (96, 96), inks.get(name, (255, 255, 255, 0)))
         out.putalpha(pic.resize((96, 96), Image.LANCZOS))
         out.save(os.path.join(APP, "qml", "icon-%s.png" % name), optimize=True)
+
+
+def rings():
+    """for ProgressRing.qml: a ring at 64 steps from empty to full, eight in a row, and the arc that runs round"""
+    k, n, ink = 8, 80, (168, 199, 250)                     # primary of qml/Material.js
+
+    def arc(size, start, end):
+        pic = Image.new("L", (size * k, size * k), 0)
+        d, edge, wide = ImageDraw.Draw(pic), size * k / 80, 5 * size * k / 80
+        d.arc((edge, edge, size * k - edge, size * k - edge), start - 90, end - 90, fill=255, width=round(wide))
+        r = size * k / 2 - edge - wide / 2
+        for a in (start, end):
+            x, y = size * k / 2 + r * math.sin(math.radians(a)), size * k / 2 - r * math.cos(math.radians(a))
+            d.ellipse((x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2), fill=255)
+        return pic.resize((size, size), Image.LANCZOS)
+
+    def save(alpha, name):
+        out = Image.new("RGBA", alpha.size, ink + (0,))
+        out.putalpha(alpha)
+        out.save(os.path.join(APP, "qml", name), optimize=True)
+    sheet = Image.new("L", (8 * n, 8 * n), 0)
+    for i in range(1, 64):
+        sheet.paste(arc(n, 0, 360 * i / 63), (i % 8 * n, i // 8 * n))
+    save(sheet, "icon-ring.png")
+    save(arc(96, 0, 80), "icon-turning.png")
 
 
 def disc(size, share, beta=False):
@@ -160,3 +220,4 @@ if __name__ == "__main__":
     disc(240, 1).save(os.path.join(APP, "qml", "logo.png"), optimize=True)
     disc(240, 1, True).save(os.path.join(APP, "assets", "beta", "logo.png"), optimize=True)
     button_icons()
+    rings()

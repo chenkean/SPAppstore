@@ -53,10 +53,12 @@ static bool stick_there()
 DWORD helper(void *)
 {
   wchar_t path[320];
-  /* The unit starts the service only while an app is chosen to start with the car (core/store/autostart.c). Then it gets
+  /* The unit starts the service only while something is to start with the car (core/store/autostart.c). Then it gets
    * the time to; else this is what starts it, at once. A second one ends by itself. */
   wsprintfW(path, L"%sdata\\autostart", g_base);
   bool by_unit = ihu_file_exists(path);
+  wsprintfW(path, L"%sdata\\background", g_base);     /* or for updates without the screen (core/store/background.c) */
+  by_unit = by_unit || ihu_file_exists(path);
   if (by_unit) { logs_to_stick(true); Sleep(6000); }
   wsprintfW(path, L"%sapp\\SPAppstoreService.exe", g_base);
   ihu_log(L"[store] service start: %d", (int)ihu_spawn(path, 0));

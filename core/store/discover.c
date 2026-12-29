@@ -1,9 +1,11 @@
 /* discover.c - finds repositories that others have published on GitHub, for the user to choose from.
  *
- * gitgrep.com searches public GitHub repositories, without an account, for those with a spappstore.json at the top.
- * That is only where to look: its index can be old. So each one found is asked for that file itself, on its default
- * branch, and is shown only if it can be read now, lists an app, and does not say "discoverable": false. Whatever
- * cannot be made sure of is not shown.
+ * No search knows them all, so several are asked, none of which needs an account. gitgrep.com looks for the
+ * spappstore.json itself, but in an index that lacks most repositories. GitHub's own search knows every repository, but
+ * only by its name, description, topics and README, so it also names some that have nothing to do with this.
+ * That is only where to look. So each one found is asked for its spappstore.json, on its default branch, and is
+ * shown only if that can be read now, lists an app, and does not say "discoverable": false. Whatever
+ * cannot be made sure of is not shown. If a search does not answer, the others have to do, and what was known stays.
  * This goes on beside everything else, like the pictures: a job takes the network from it, and it goes on after that.
  * What was found is kept, also on the disk (discover.bin), so that the page is full at once; opening it brings that up
  * to date. The search is not asked again within KEEP_MS unless the user wants it, and a repository whose index is still
@@ -15,17 +17,27 @@
 #include "store/store.h"
 #include "store/internal.h"
 
-#define SEARCH_URL "https://www.gitgrep.com/api/search?q=filename%3Aspappstore.json%20path%3A%2F"
-#define FOUND_MAX 60u                                 /* the search gives 30 at most (December 2026), and has no second page */
+#define GITHUB "https://api.github.com/search/repositories?per_page=100&q="
+#define ANYWHERE "%20in%3Aname%2Cdescription%2Creadme%2Ctopics"
+/* the surest first: there is room for FOUND_MAX. In December 2026 they gave 7, 33 and 57 repositories, 15 of them to show */
+static const struct { const char *host, *url; int github; } g_from[] = {
+  { "gitgrep.com", "https://www.gitgrep.com/api/search?q=filename%3Aspappstore.json%20path%3A%2F", 0 },
+  { "github.com", GITHUB "spappstore" ANYWHERE, 1 },
+  { "github.com", GITHUB "sensus%20ihu" ANYWHERE, 1 }
+};
+#define FROM_N ((u32)(sizeof g_from / sizeof g_from[0]))
+static struct { u32 ms, from; } g_rest[FROM_N];       /* one that asked not to be asked for a while */
+#define BUSY "The search is busy right now. Try again in a few minutes."
+#define FOUND_MAX 160u
 #define ANSWER_MAX (1024u * 1024u)
 #define KEEP_MS (10u * 60u * 1000u)
-#define AGAIN_MS 10000u                               /* the search allows 20 requests a minute */
+#define AGAIN_MS 15000u                               /* GitHub allows 10 searches a minute, and two of them are its */
 #define LIST_MAX 64u                                  /* apps of one repository that can be looked at before it is added */
 #define FAILS_MAX 3                                   /* in a row: then the network is taken to be gone */
 
 typedef struct { u32 id, ihu; char name[64], summary[200]; } item;
 typedef struct { char full[140], name[80], names[1000], etag[100]; u32 apps, nlist; item *list; } found;     /* names: the screen searches in them; list: the first LIST_MAX apps */
-static struct { found *f; u32 n, checked, total, skipped, at, wait, wait_from; int looking, looked; char error[200]; } g_dis;
+static struct { found *f; u32 n, checked, total, skipped, at; int looking, looked, partly; char error[200]; } g_dis;      /* partly: not every search answered */
 
 static int g_cut;                                     /* a job wanted the network while something was read */
 static int cut(void) { if (!job_waits()) return 0; g_cut = 1; return 1; }
@@ -74,35 +86,46 @@ static int before(const char *a, const char *b)
   return (u8)st_lower(*a) < (u8)st_lower(*b);
 }
 
-/* asks the search; the repositories it names go into all[], each once, in the order of the alphabet. As read_json */
-static int search(found *all, u32 *n, char *err, u32 errcap)
+/* one more to look at, in the order of the alphabet, unless it is there already. It has to be user/repo and nothing else */
+static void candidate(found *all, u32 *n, const char *full)
 {
   char url[300], name[200];
+  u32 k;
+  if (*n == FOUND_MAX || st_len(full) >= sizeof all->full) return;
+  expand_repo(full, url, sizeof url, g_st.lang);
+  if (!github_name(url, name, sizeof name) || !st_eq(name, full)) return;
+  for (k = 0; k < *n && !st_ieq(all[k].full, full); k++) {}
+  if (k < *n) return;
+  for (k = (*n)++; k && before(full, all[k - 1].full); k--) all[k] = all[k - 1];
+  memset(&all[k], 0, sizeof all[k]);
+  st_copy(all[k].full, sizeof all[k].full, full);
+}
+
+static int resting(u32 which) { return g_rest[which].ms && pl_ticks() - g_rest[which].from < g_rest[which].ms; }
+
+/* asks one of the searches; the repositories it names go into all[]. As read_json */
+static int search(u32 which, found *all, u32 *n, char *err, u32 errcap)
+{
   st_sink s;
   st_buf b;
   js_arena a;
   js_node *root = 0, *i;
-  u32 k;
-  int rc = read_json(SEARCH_URL, 0, ANSWER_MAX, &s, &b, &a, &root, err, errcap);
-  *n = 0;
-  if (rc > 0 && (s.status == 429 || s.status == 503)) {
+  int rc;
+  if (resting(which)) { st_copy(err, errcap, BUSY); return 1; }
+  rc = read_json(g_from[which].url, 0, ANSWER_MAX, &s, &b, &a, &root, err, errcap);
+  if (rc > 0 && (s.status == 429 || s.status == 503 || (g_from[which].github && s.status == 403))) {      /* GitHub says 403 when it was asked too often */
     u32 sec = !s.retry_after ? 60 : s.retry_after > 3600 ? 3600 : s.retry_after;
-    pl_lock(); g_dis.wait = sec * 1000u; g_dis.wait_from = pl_ticks(); pl_unlock();
-    st_copy(err, errcap, "The search is busy right now. Try again in a few minutes.");
-  } else if (rc > 0 && s.status != 200) st_fmt(err, errcap, "The search does not work right now (gitgrep.com answered %u). Try again later.", s.status);
+    pl_lock(); g_rest[which].ms = sec * 1000u; g_rest[which].from = pl_ticks(); pl_unlock();
+    st_copy(err, errcap, BUSY);
+  } else if (rc > 0 && s.status != 200) st_fmt(err, errcap, "The search does not work right now (%s answered %u). Try again later.", g_from[which].host, s.status);
   if (rc) return rc;
   i = js_get(root, "items");
   if (!i || i->type != JS_ARR) { st_copy(err, errcap, "The search gave an answer that this version does not understand."); rc = 1; }
-  for (i = rc ? 0 : i->child; i && *n < FOUND_MAX; i = i->next) {
-    const char *full = js_str(js_get(i, "repository_info"), "full_name", "");
-    if (!st_eq(js_str(i, "path", ""), "spappstore.json") || st_len(full) >= sizeof all->full) continue;
-    expand_repo(full, url, sizeof url, g_st.lang);               /* it has to be user/repo and nothing else */
-    if (!github_name(url, name, sizeof name) || !st_eq(name, full)) continue;
-    for (k = 0; k < *n && !st_ieq(all[k].full, full); k++) {}
-    if (k < *n) continue;
-    for (k = (*n)++; k && before(full, all[k - 1].full); k--) all[k] = all[k - 1];
-    memset(&all[k], 0, sizeof all[k]);
-    st_copy(all[k].full, sizeof all[k].full, full);
+  for (i = rc ? 0 : i->child; i; i = i->next) {
+    if (g_from[which].github) {
+      const js_node *fork = js_get(i, "fork");        /* a copy of another one, which is found itself */
+      if (!fork || fork->type != JS_BOOL || !fork->num) candidate(all, n, js_str(i, "full_name", ""));
+    } else if (st_eq(js_str(i, "path", ""), "spappstore.json")) candidate(all, n, js_str(js_get(i, "repository_info"), "full_name", ""));
   }
   js_free(&a); sb_free(&b);
   return rc;
@@ -255,9 +278,9 @@ int discover_forget(void)
 static void look_thread(void *arg)
 {
   found *all = pl_alloc(FOUND_MAX * sizeof *all), *good = pl_alloc(FOUND_MAX * sizeof *good), *old;
-  char err[200] = "";
+  char err[200] = "", why[200] = "";
   u32 i, n = 0, ngood = 0, skipped = 0, nold;
-  int rc = -1, k, fails = 0, first;
+  int rc = -1, k, fails = 0, first, silent = 0;
   (void)arg;
   pl_lock(); first = !g_dis.n; pl_unlock();           /* with nothing on the screen yet, each one is shown as soon as it is read */
   if (!all || !good) st_copy(err, sizeof err, "Out of memory.");
@@ -265,7 +288,16 @@ static void look_thread(void *arg)
     net_begin();
     g_cut = 0;
     http_background(cut);
-    while ((rc = search(all, &n, err, sizeof err)) != 0 && gave_way()) {}
+    for (i = 0; i < FROM_N && !g_st.quit; i++) {
+      while ((k = search(i, all, &n, err, sizeof err)) != 0 && gave_way()) {}
+      if (!k) { rc = 0; continue; }
+      pl_log("discover: search %u at %s: %s", i + 1, g_from[i].host, err);
+      if (!silent++) st_copy(why, sizeof why, err);
+    }
+    if (rc) st_copy(err, sizeof err, why);
+    pl_lock();                                        /* one that did not answer may be the one that knew them */
+    for (i = 0; !rc && silent && i < g_dis.n; i++) candidate(all, &n, g_dis.f[i].full);
+    pl_unlock();
     for (i = 0; !rc && i < n && fails < FAILS_MAX && !g_st.quit; i++) {
       pl_lock(); g_dis.total = n; g_dis.checked = i; pl_unlock();
       gave_way();
@@ -297,23 +329,36 @@ static void look_thread(void *arg)
   free_lists(old, nold);
   g_dis.skipped = rc ? 0 : skipped;
   st_copy(g_dis.error, sizeof g_dis.error, err);
+  g_dis.partly = !rc && !err[0] && silent;
+  if (g_dis.partly) st_fmt(g_dis.error, sizeof g_dis.error, "Some repositories may be missing. %s", why);
   g_dis.at = pl_ticks();
   g_dis.looked = !rc && !err[0];
-  g_dis.looking = 0;
   pl_unlock();
   pl_free(all); pl_free(old);
-  if (!rc && !err[0]) discover_save();
+  rc = rc || err[0];
+  if (!rc) discover_save();
+  pl_lock(); g_dis.looking = 0; pl_unlock();          /* only now: the cache can be cleared again */
+  if (!rc) { notify_found(); auto_add(); }
+}
+
+int discover_looks(void) { int is; pl_lock(); is = g_dis.looking; pl_unlock(); return is; }
+
+int discover_name(u32 i, char *full, u32 cap)
+{
+  if (!g_dis.looked || i >= g_dis.n) return 0;
+  st_copy(full, cap, g_dis.f[i].full);
+  return 1;
 }
 
 const char *discover_look(int again)
 {
   const char *why = 0;
-  u32 now = pl_ticks();
+  u32 now = pl_ticks(), i;
   pl_lock();
-  if (g_dis.looking || (g_dis.looked && now - g_dis.at < (again ? AGAIN_MS : KEEP_MS))) {}      /* it goes on, or is new enough */
-  else if (g_dis.wait && now - g_dis.wait_from < g_dis.wait) {}       /* the search asked not to be asked: its message is still there */
+  for (i = 0; i < FROM_N && resting(i); i++) {}
+  if (g_dis.looking || (g_dis.looked && now - g_dis.at < (again || g_dis.partly ? AGAIN_MS : KEEP_MS))) {}      /* it goes on, or is new enough */
+  else if (i == FROM_N) {}                            /* all of them asked not to be asked: the message is still there */
   else {
-    g_dis.wait = 0;
     g_dis.looking = 1;
     g_dis.checked = g_dis.total = g_dis.skipped = 0;
     g_dis.error[0] = 0;

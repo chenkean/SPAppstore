@@ -42,8 +42,9 @@ public:
     PERMIT_STORE(b->epoch, b->epoch + 1);
   }
 
-  void tick(unsigned now)
+  void tick(unsigned now, bool hidden = false)
   {
+    PERMIT_STORE(block->hidden, hidden ? 1u : 0u);         /* before the beat, which says that it holds */
     PERMIT_STORE(block->beat, now ? now : 1);
     unsigned want = PERMIT_LOAD(block->want);
     if (want != seen) { seen = want; request(now); }

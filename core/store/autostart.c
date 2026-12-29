@@ -25,13 +25,25 @@ static u32 g_asked;
 static void id_path(char *out, u32 cap) { data_path(out, cap, "autostart"); }
 static void try_path(char *out, u32 cap) { data_path(out, cap, "autostart-try"); }
 
+static int blank(const u8 *c, u32 w) { return (*c == '\r' || *c == '\n') && (w == 1 || !c[1]); }
+
+/* Earlier versions renamed it twice, and a unit that went down in between was left with ManifestFile.ini.new and .old */
+void manifest_back(const char *path)
+{
+  char other[420];
+  int i;
+  for (i = 0; i < 2 && !pl_exists(path); i++) {
+    st_fmt(other, sizeof other, "%s.%s", path, i ? "old" : "new");
+    if (pl_exists(other) && pl_rename(other, path) == 0) pl_log("the manifest was missing, and is back");
+  }
+}
+
 /* Puts the line that has the unit start the service into a manifest, at the end of [Common], or takes it out.
- * The rest stays as it is, byte for byte. 0: it is as wanted */
-static int boot_line(const char *path, int on)
+ * The rest stays as it is, but for blank lines at the end. 0: it is as wanted */
+int boot_line(const char *path, int on)
 {
   static const char LINE[] = "ServiceProcessName1\t\t= \"" ST_SVC_EXE "\"";
-  char fresh[420], old[420];
-  u32 n = 0, w, p, o = 0, at = 0, returns = 0, i;
+  u32 n = 0, w, p, o = 0, at = 0, returns = 0, i, keep = 0;
   int common = 0, there = 0, rc = -1;
   u8 *raw = pl_read_all(path, &n, 65536), *out = raw ? pl_alloc(n + 2u * (sizeof LINE + 8u)) : 0;
   if (!out) { pl_free(raw); return -1; }
@@ -65,16 +77,15 @@ static int boot_line(const char *path, int on)
         if (w == 2) out[at + i * w + 1] = 0;
       }
       o += len;
+      keep = at + len;
     }
-    st_fmt(fresh, sizeof fresh, "%s.new", path);
-    st_fmt(old, sizeof old, "%s.old", path);
-    pl_delete(old);
-    if (pl_write_all(fresh, out, o) == 0 && pl_rename(path, old) == 0) {
-      rc = pl_rename(fresh, path);
-      if (rc) pl_rename(old, path);
+    /* The length stays, once the line has been in: blank lines at the end stand in for it. */
+    if (on && o > n) {
+      for (i = o; i > n && i > keep && blank(out + i - w, w); i -= w) {}
+      o = i;
     }
-    pl_delete(fresh);
-    if (!rc) pl_delete(old);
+    for (i = 0; o < n; o += w, i++) { out[o] = ((n - o) / w) & 1 ? '\n' : '\r'; if (w == 2) out[o + 1] = 0; }
+    for (i = 0; (rc = pl_overwrite(path, out, o)) != 0 && i < 10; i++) pl_sleep(50);     /* somebody may be reading it */
     pl_log("autostart: the unit %s the service by itself%s", on ? "starts" : "does not start", rc ? ": the manifest could NOT be changed" : ", from its next start on");
   }
   pl_free(raw); pl_free(out);
@@ -90,6 +101,7 @@ int boot_sync(void)
   on = pl_exists(path);
   data_path(path, sizeof path, "update\\app\\ManifestFile.ini");
   if (pl_exists(path)) boot_line(path, on);
+  on |= background_boots();                           /* not in the update: a new version first has to show that it runs */
   st_fmt(path, sizeof path, "%s\\ManifestFile.ini", g_st.app_dir);
   rc = boot_line(path, on);
   return rc;
@@ -121,6 +133,7 @@ const char *autostart_set(u32 id)
 {
   char path[300], text[16];
   id_path(path, sizeof path);
+  if (id && background_stick()) return "Homebrew's recovery stick is plugged in: nothing of Homebrew starts by itself now. Take it out first.";
   if (id && !store_installed(id)) return "Only apps installed by the Store can start with the car.";
   if (id) {
     st_fmt(text, sizeof text, "0x%08X", id);

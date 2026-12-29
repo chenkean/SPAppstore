@@ -19,6 +19,33 @@ Column {
             text: I18n.tr("Some changes to apps are not finished yet: they show after the next restart of the unit.", store.lang)
         }
     }
+    Rectangle {                           // updates in the background were switched off by the service: why
+        visible: store.online && store.back !== null && store.back.off !== ""
+        width: parent.width; height: Math.max(offText.height, 60 * u) + 24 * u; radius: 20 * u; color: M.warnCard
+        Text {
+            id: offText
+            x: 24 * u; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 180 * u; wrapMode: Text.Wrap; textFormat: Text.PlainText
+            color: M.onWarnCard; font.pixelSize: 22 * u
+            text: "Updates in the background are off. " + (store.back ? store.back.off : "")
+        }
+        StoreButton {
+            u: store.u
+            anchors.right: parent.right; anchors.rightMargin: 12 * u; anchors.verticalCenter: parent.verticalCenter
+            width: 120 * u; height: 60 * u
+            label: "OK"; textSize: 24
+            onClicked: store.act("/api/background/seen")
+        }
+    }
+    Rectangle {                           // their test did not get through. While it does, nothing is said about it
+        visible: store.online && store.back !== null && store.back.state === "second" && store.back.note !== "" && store.free
+        width: parent.width; height: testText.height + 24 * u; radius: 20 * u; color: M.warnCard
+        Text {
+            id: testText
+            x: 24 * u; y: 12 * u; width: parent.width - 48 * u; wrapMode: Text.Wrap; textFormat: Text.PlainText
+            color: M.onWarnCard; font.pixelSize: 22 * u
+            text: !store.back ? "" : "The test for updates in the background did not get through. It is tried again when the car starts. " + store.back.note
+        }
+    }
     Rectangle {                           // 3.1 or 3.2?
         visible: store.online && store.ihuOpen && (store.ihuAsk || store.st.ihu === store.st.ihuCan)
         width: parent.width; height: ihuText.height + 112 * u; radius: 20 * u; color: M.card
@@ -44,7 +71,7 @@ Column {
         }
     }
     Rectangle {                           // a newer Store, offered by its update source
-        visible: store.online && store.upd.available && !store.busy
+        visible: store.online && store.upd.available && store.free     // while apps are installed it only waits: going away would move the list
         width: parent.width; height: 84 * u; radius: 20 * u; color: M.infoCard
         Text {
             x: 24 * u; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 250 * u; elide: Text.ElideRight
@@ -55,23 +82,23 @@ Column {
             u: store.u
             anchors.right: parent.right; anchors.rightMargin: 12 * u; anchors.verticalCenter: parent.verticalCenter
             width: 180 * u; height: 60 * u
-            label: I18n.tr("Update", store.lang)
-            textSize: 24
-            onClicked: store.ask(I18n.tr("Update Homebrew to ", store.lang) + store.upd.version + "?",
-                                 I18n.tr("The new version is downloaded and checked, then the Store's service starts again with it. Your repositories and installed apps stay as they are.", store.lang),
-                                 "/api/selfupdate", I18n.tr("Updating Homebrew", store.lang))
+            label: "Update"
+            textSize: 24; active: !store.busy
+            onClicked: store.ask("Update Homebrew to " + store.upd.version + "?",
+                                 "The new version is downloaded and checked, then the Store's service starts again with it. Your repositories and installed apps stay as they are.",
+                                 "/api/selfupdate", "Updating Homebrew")
         }
     }
     Rectangle {                           // several apps have a newer version: all at once. One of them has its button in the list
         id: updatesCard
         objectName: "updatesCard"
         property int all: store.updatesListed     // some may have a question of their own, and are not among them
-        visible: store.online && store.canQueue && store.updates.length > 1 && store.tab !== "repos" && !store.busy
+        visible: store.online && store.canQueue && store.updates.length > (store.updating ? 0 : 1) && store.tab !== "repos" && store.free
         width: parent.width; height: 84 * u; radius: 20 * u; color: M.card
         Column {
             x: 24 * u; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 250 * u; spacing: 2 * u
             Text { width: parent.width; elide: Text.ElideRight; color: M.text; font.pixelSize: 25 * u
-                   text: store.updates.length === updatesCard.all ? store.updates.length + I18n.tr(" apps have an update", store.lang) : store.updates.length + I18n.tr(" of ", store.lang) + updatesCard.all + I18n.tr(" updates can go in together", store.lang) }
+                   text: store.updating || store.updates.length === updatesCard.all ? store.count(store.updates.length, store.updating ? "more app" : "app") + (store.updates.length === 1 ? " has" : " have") + " an update" : store.updates.length + " of " + updatesCard.all + " updates can go in together" }
             Text { width: parent.width; elide: Text.ElideRight; color: M.text2; font.pixelSize: 21 * u; textFormat: Text.PlainText
                    text: store.namesOf(store.updates, 99) }
         }
@@ -85,7 +112,7 @@ Column {
         }
     }
     Rectangle {                           // offline: the reason, and the switch for the unit's firewall
-        visible: store.online && store.netError() !== "" && !store.busy
+        visible: store.online && store.netError() !== "" && store.free
         width: parent.width; height: Math.max(netText.height, 60 * u) + 24 * u; radius: 20 * u; color: M.errorCard
         Text {
             id: netText
@@ -115,10 +142,9 @@ Column {
             text: I18n.tr("An update of Homebrew is partly in place. The rest follows by itself when its files are no longer in use.", store.lang)
         }
     }
-    JobBanner { store: lines.store; width: parent.width }
     Text {
         visible: store.notice !== ""
-        width: parent.width; wrapMode: Text.WordWrap; text: store.notice; color: M.danger; font.pixelSize: 24 * u
+        width: parent.width; wrapMode: Text.WordWrap; text: store.notice; color: store.notice === store.thanks ? M.text2 : M.danger; font.pixelSize: 24 * u
     }
     Text {
         visible: !store.online

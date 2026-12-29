@@ -273,6 +273,18 @@ def run(certs):
         r = save()
         check("logs: a stick that cannot be written to is reported", not r["ok"] and "cannot be written" in r["error"], r)
 
+        # --- the switch "Show app details" -------------------------------------------------
+        it = lambda s, where: [a for a in s[where] if int(a["id"], 16) == 0x10][0]
+        s = state()
+        check("details: off as shipped, and not told", s["details"] is False and "sha256" not in it(s, "apps") and "folder" not in it(s, "installed"), s["details"])
+        api("/api/details?on=1", post=True)
+        s = state()
+        a, b = it(s, "apps"), it(s, "installed")
+        check("details: the package's address and SHA-256, and the app's folder", s["details"] is True and a["url"].startswith("https://localhost:") and re.fullmatch("[0-9a-f]{64}", a["sha256"]) and "0x00000010" in b["folder"], (a, b))
+        kept = os.path.isfile(os.path.join(root, os.path.dirname(STORE_APP), "data", "details")) or any("details" in f for _, _, f in os.walk(root))
+        api("/api/details?on=0", post=True)
+        check("details: kept for the next start until it is off again", kept and state()["details"] is False and not any("details" in f for _, _, f in os.walk(root)))
+
         # --- uninstall --------------------------------------------------------------------
         r = api("/api/uninstall?id=0x00000014", post=True)
         err = wait_job()["job"]["error"]

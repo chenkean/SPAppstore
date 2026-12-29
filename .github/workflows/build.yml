@@ -1,6 +1,7 @@
-# Every push is built and tested, and if all is well it is published with a version of its own:
-#   main          a full release, the latest one: what the README links to and what all cars are offered
-#   beta/<name>   a pre-release, which only cars that take their updates from this beta are offered
+# Every push is built, and published with a version of its own:
+#   main          a full release, the latest one: what the README links to and what all cars are offered. Only if all tests pass
+#   beta/<name>   a pre-release, which only cars that take their updates from this beta are offered. As soon as it is built: the
+#                 test jobs are left out, so that it can be tried in a car at once
 # Pull requests are built and tested only. See docs/releasing.md.
 name: Build
 
@@ -51,6 +52,9 @@ jobs:
         env:
           LETTERS: ${{ steps.version.outputs.letters }}
           BETA: ${{ steps.version.outputs.beta }}
+          # where the hardware report goes (docs/telemetry.md). Not a secret once it is in a release, but forks do not have it. A beta
+          # without it asks and shows the report, and sends nothing; a release without it has no telemetry at all
+          TELEMETRY_URL: ${{ secrets.TELEMETRY_URL || (steps.version.outputs.beta != '' && 'preview') || '' }}
         run: |
           python build.py host
           # two VBFs: for a car without Homebrew, and for one whose Homebrew is running
@@ -101,6 +105,7 @@ jobs:
           retention-days: 3
 
   service-tests:
+    if: ${{ !startsWith(github.ref, 'refs/heads/beta/') }}
     needs: build
     runs-on: windows-latest
     timeout-minutes: 20
@@ -127,6 +132,7 @@ jobs:
 
   # the very programs that go into the car, on an emulated unit of each kind
   unit-tests:
+    if: ${{ !startsWith(github.ref, 'refs/heads/beta/') }}
     needs: build
     runs-on: windows-latest
     timeout-minutes: 25
@@ -164,6 +170,7 @@ jobs:
           exit $failed
 
   screen-tests:
+    if: ${{ !startsWith(github.ref, 'refs/heads/beta/') }}
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -186,7 +193,8 @@ jobs:
           retention-days: 7
 
   publish:
-    if: github.event_name == 'push'
+    # a beta has no test jobs, and a job that was left out would leave this one out too. For main each one has to pass
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.build.result == 'success' && (startsWith(github.ref, 'refs/heads/beta/') || (needs.service-tests.result == 'success' && needs.unit-tests.result == 'success' && needs.screen-tests.result == 'success')) }}
     needs: [build, service-tests, unit-tests, screen-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -212,11 +220,11 @@ jobs:
           mkdir now
           {
             printf '%s\n\n---\n\n' "$MESSAGE"
-            [ -z "$BETA" ] || printf 'A beta: it may not work.\n\n'
+            [ -z "$BETA" ] || printf 'A beta: it may not work. Published without the automatic tests.\n\n'
             printf '**In a car without Homebrew:** `Homebrew_v%s.vbf` on a USB stick, see the [README](https://github.com/%s#install).\n' "$NAME" "$GITHUB_REPOSITORY"
             printf '**In a car with Homebrew:** update inside the app. `Homebrew_v%s_update.vbf` does it from a USB stick.\n\n' "$NAME"
             printf '**A unit that keeps restarting:** `Homebrew_rescue.vbf`, see [the steps](https://github.com/%s/blob/main/docs/car-install.md#a-unit-that-keeps-restarting). Not for any other car.\n\n' "$GITHUB_REPOSITORY"
-            printf 'The `.zip` and `spappstore.json` are for cars that update themselves, the `.sha256` files are the checksums. Built from %s, USB version letters %s, tested on a PC.\n' "$GITHUB_SHA" "$LETTERS"
+            printf 'The `.zip` and `spappstore.json` are for cars that update themselves, the `.sha256` files are the checksums. Built from %s, USB version letters %s%s.\n' "$GITHUB_SHA" "$LETTERS" "$([ -n "$BETA" ] || echo ', tested on a PC')"
           } > notes.md
           publish() { gh release create "$NAME" files/*.vbf files/*.zip files/*.sha256 "$@" --target "$GITHUB_SHA" --title "Homebrew $NAME" --notes-file notes.md; }
           if gh release view "$NAME" > /dev/null 2>&1; then

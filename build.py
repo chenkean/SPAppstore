@@ -18,6 +18,7 @@ linker and archiver, so no clang, make or Visual Studio is needed). BearSSL is
 fetched into third_party/ on the first run."""
 import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -33,7 +34,7 @@ CORE = sorted(glob.glob(os.path.join(HERE, "core", "**", "*.c"), recursive=True)
 APPLOG = os.path.join(HERE, "ihu", "applog.h")              # the log folder all apps share, in both programs
 CORE_H = glob.glob(os.path.join(HERE, "core", "**", "*.h"), recursive=True) + [APPLOG]
 CORE_INC = ["-I", os.path.join(HERE, "core")]
-VIEW = [os.path.join(HERE, "view", f) for f in ("main.cpp", "shell.cpp", "network.cpp", "self_install.cpp", "stick_logs.cpp")]
+VIEW = [os.path.join(HERE, "view", f) for f in ("main.cpp", "shell.cpp", "network.cpp", "notices.cpp", "self_install.cpp", "stick_logs.cpp")]
 
 sys.path.insert(0, os.path.join(HERE, "ihu"))
 import manifest  # noqa: E402
@@ -121,6 +122,21 @@ def build_tag(out):
     return path
 
 
+def telemetry_url(out):
+    """a header with where the hardware report goes (core/store/telemetry.c), from the environment: TELEMETRY_URL. It is in every
+    copy of the program, so it is no secret, but it is not in the source: other people's builds send nothing. Empty: no telemetry;
+    "preview": the question and the report are shown, and nothing is sent. Only touched when it changes"""
+    url = os.environ.get("TELEMETRY_URL", "").strip()
+    if url not in ("", "preview") and not re.fullmatch(r"https://[a-z0-9.-]+/[a-z0-9/._-]*", url):
+        sys.exit("TELEMETRY_URL has to be an https:// address, preview, or nothing")        # without showing it
+    path, text = os.path.join(out, "telemetry_url.h"), '#define ST_TELEMETRY "%s"\n' % url
+    os.makedirs(out, exist_ok=True)
+    if not os.path.isfile(path) or open(path).read() != text:
+        open(path, "w").write(text)
+    print("hardware report: " + ("to the server" if url.startswith("https") else url or "none"))
+    return path
+
+
 TOOLS = [os.path.join(HERE, "ihu", "toolchain.py")]         # other compiler flags: everything is compiled again
 
 
@@ -136,7 +152,7 @@ def ihu_tools(out):
 def ihu():
     br = bearssl()
     out = os.path.join(OUT, "ihu")
-    tag = build_tag(out)
+    tag, report = build_tag(out), telemetry_url(out)
     tc = ihu_tools(out)
 
     # service: C core + BearSSL, no C library
@@ -146,9 +162,9 @@ def ihu():
     br_objs = compile_all(tc.cc, tc.cflags + br_flags,
                           sorted(glob.glob(os.path.join(br, "src", "**", "*.c"), recursive=True)),
                           os.path.join(out, "bearssl"), "the IHU (BearSSL)", TOOLS)
-    objs = compile_all(tc.cc, tc.cflags + CORE_INC + br_flags[1:] + ["-Wall", "-DST_IHU", "-include", tag, "-I", os.path.join(HERE, "ihu")] + version_flags(*version()),
+    objs = compile_all(tc.cc, tc.cflags + CORE_INC + br_flags[1:] + ["-Wall", "-DST_IHU", "-include", tag, "-include", report, "-I", os.path.join(HERE, "ihu")] + version_flags(*version()),
                        CORE, os.path.join(out, "core"), "the IHU",
-                       CORE_H + [CONF, tag] + TOOLS)
+                       CORE_H + [CONF, tag, report] + TOOLS)
     objs += compile_all(tc.cxx, tc.cflags + tc.cxxflags + ["-Wall", "-I", os.path.join(HERE, "view")],
                         [os.path.join(HERE, "view", "svc_qt.cpp")], os.path.join(out, "view"), "the IHU (service registration)", TOOLS)
     svc = tc.link("SPAppstoreService.exe", objs + br_objs, ["coredll", "ws2", "qtcore"])

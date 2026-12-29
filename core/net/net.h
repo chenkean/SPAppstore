@@ -4,6 +4,10 @@
 
 /* ---- the network permit, asked of the view (permit.c) --------------------- */
 void permit_enable(int on);
+void permit_map(const char *name);                    /* test: another block, as tests that run side by side share the usual one */
+void permit_alone(int on);                            /* no waiting for a screen: nobody has opened the Store */
+int permit_screen(void);                              /* is the Store's screen there, maybe unseen: the unit keeps it running */
+int permit_shown(void);                               /* and can it be seen */
 int permit_acquire(const char *host, char *why, u32 whycap);   /* 0: connect now */
 void permit_release(void);
 int permit_held(const char *host);                    /* what was opened to that host can still be used */
@@ -22,6 +26,10 @@ typedef struct {
   const char *etag;                                   /* what the server called the version that is here already (its "tag" then), or 0: if it
                                                        * is still that one, the status is 304, nothing comes, and that is no error */
   char tag[100];                                      /* out: what it calls this one; "" = nothing, or too long */
+  const char *post;                                   /* sent to the server as JSON (POST), or 0: something is asked for (GET). Not sent on to
+                                                       * where a server redirects to */
+  u32 post_len;
+  volatile int posted;                                /* out: it is on its way, and may have arrived whatever happens next */
   u32 retry_after;                                    /* out: the seconds its last answer asked to wait, 0 if it did not */
 } st_sink;
 int http_load_roots(const char *pem_path);            /* number of trusted roots, <=0 on failure */

@@ -52,16 +52,21 @@ def run(certs):
         for x in full:
             api("/api/discover/apps?repo=" + urllib.parse.quote(x))
         check("damaged: the apps of each that is shown can be listed", alive())
-        for name in ["good"] + [n for n in bad if n != "good"]:      # more than there is room for (ST_MAX_REPOS)
+        for name in ["good"] + [n for n in bad if n != "good"] + ["nothing%d" % i for i in range(64)]:      # more than there is room for (ST_MAX_REPOS)
             add_repo("ann/" + name)
         s = job("/api/refresh")
-        check("damaged: adding them all and a refresh", alive() and s["job"]["error"] == "" and len(s["repos"]) == 16 and any(a["name"] == "App 106" for a in s["apps"]), (s["job"], len(s["repos"])))
+        check("damaged: adding them all and a refresh", alive() and s["job"]["error"] == "" and len(s["repos"]) == 64 and any(a["name"] == "App 106" for a in s["apps"]), (s["job"], len(s["repos"])))
         while len(api("/api/state")["repos"]):
             api("/api/repo/remove?index=0", post=True)
         add_repo("ann/good"); add_repo("ann/many")
         s = job("/api/refresh")
         check("damaged: a repository with 700 apps fills the list and no more", alive() and len(s["apps"]) == 256, len(s["apps"]))
         api("/api/logs/keep?days=9", post=True)
+        add_repo("ann/deep")
+        api("/api/repo/remove?index=2", post=True)
+        api("/api/auto-add?on=1", post=True)
+        time.sleep(1)
+        api("/api/auto-add?on=0", post=True)                # each start below has the list of these damaged, too
         time.sleep(1)
         svc.terminate(); svc.wait()
         good = {}
@@ -69,7 +74,7 @@ def run(certs):
             if os.path.isfile(os.path.join(data, n)) and not n.endswith(".log"):
                 good[n] = open(os.path.join(data, n), "rb").read()
         good.setdefault("installed.json", b'{"apps":[{"id":"0x0000006A","name":"App 106","version":"1","versionCode":1,"repo":"ann/good"}]}')
-        check("damaged: the files that this is about are there", {"listed.bin", "discover.bin", "repos.txt", "log-days.txt"} <= set(good), sorted(good))
+        check("damaged: the files that this is about are there", {"listed.bin", "discover.bin", "repos.txt", "auto-repos.txt", "log-days.txt"} <= set(good), sorted(good))
 
         def damage(b, how):
             if how == 0:

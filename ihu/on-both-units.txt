@@ -3,6 +3,23 @@
 # Something new is added here only after it was looked up in both: a function in the DLL's export table, a QML property in
 # the meta-objects of Qt5Quick.dll and Qt5Qml.dll. Stock Qt 5.1 is no proof: the unit's Qt was built without drag and drop.
 # An IHU 3.1 has not been looked at.
+@dll appsettinglib.dll
+??0APS_SystemSetting@@QAA@XZ
+??0APS_UserDataSetting@@QAA@XZ
+??1APS_SystemSetting@@UAA@XZ
+??1APS_UserDataSetting@@UAA@XZ
+?GetCombinedInstrument@APS_SharedMemoryCarConfigGetter@@QAAEXZ
+?GetEngine@APS_SharedMemoryCarConfigGetter@@QAAEXZ
+?GetGearbox@APS_SharedMemoryCarConfigGetter@@QAAEXZ
+?GetHeadUpDisplay@APS_SharedMemoryCarConfigGetter@@QAAEXZ
+?GetIHULevel@APS_SharedMemoryCarConfigGetter@@QAAEXZ
+?GetPropulsionType@APS_SharedMemoryCarConfigGetter@@QAAEXZ
+?GetRadioAmpAndSpeakerSystem@APS_SharedMemoryCarConfigGetter@@QAAEXZ
+?GetSteeringWheelPosition@APS_SharedMemoryCarConfigGetter@@QAAEXZ
+?GetTelematicModule@APS_SharedMemoryCarConfigGetter@@QAAEXZ
+?GetVINCurrent@APS_UserDataSetting@@QAAPAUAPS_VINCURRENT@@XZ
+?GetVehicleType@APS_SharedMemoryCarConfigGetter@@QAAEXZ
+
 @dll coredll.dll
 CeGenRandom
 CloseHandle
@@ -24,8 +41,12 @@ GetFileSize
 GetLastError
 GetModuleFileNameW
 GetProcAddressW
+GetSystemInfo
 GetSystemTime
 GetTickCount
+GetVersionExW
+GlobalMemoryStatus
+IsProcessorFeaturePresent
 KernelIoControl
 LoadLibraryW
 LocalAlloc
@@ -68,8 +89,10 @@ GetAdaptersInfo
 ?registerAppDescriptions@QIVIBuiltInSystemUI@@QAAXVQString@@00W4SliderType@1@III_N@Z
 ?reportDidSetWidgetStateCompleted@QIVIBuiltInSystemUI@@QBAXW4DrawingResult@1@@Z
 ?reportWillSetWidgetStateCompleted@QIVIBuiltInSystemUI@@QBAXW4PausingResult@1@@Z
+?requestDiscardNotification@QIVIBuiltInSystemUI@@QBAXE@Z
 ?requestFullScreenView@QIVIBuiltInSystemUI@@QBAXXZ
 ?requestGetStartUpInformation@QIVIBuiltInSystemUI@@QBA?AUSystemUI_StartUpInfo@@XZ
+?requestNotificationMessage@QIVIBuiltInSystemUI@@QBAXABUBuiltInSystemUI_MessageParam@@@Z
 ?requestSwitchImageOperationOnTile@QIVIBuiltInSystemUI@@QAAX_N@Z
 
 @dll nstandardlib.dll

@@ -21,9 +21,9 @@ Item {
     Rectangle {                                   // the first choice: nothing to type
         id: discoverCard
         visible: repos.canDiscover && !repos.small
-        width: parent.width; height: visible ? 116 * u : 0; radius: 24 * u; color: M.card
+        width: parent.width; height: visible ? (store.canAuto ? 192 : 116) * u : 0; radius: 24 * u; color: M.card
         Rectangle {
-            x: 20 * u; anchors.verticalCenter: parent.verticalCenter; width: 68 * u; height: 68 * u; radius: 20 * u; color: M.tonal
+            x: 20 * u; y: 24 * u; width: 68 * u; height: 68 * u; radius: 20 * u; color: M.tonal
             Image { anchors.centerIn: parent; width: 40 * u; height: 40 * u; smooth: true; source: "icon-search.png" }
         }
         Text { x: 106 * u; y: 22 * u; width: parent.width - 320 * u; elide: Text.ElideRight
@@ -32,11 +32,23 @@ Item {
                text: I18n.tr("Public app lists on GitHub", store.lang); color: M.text2; font.pixelSize: 22 * u }
         StoreButton {
             u: store.u
-            anchors.right: parent.right; anchors.rightMargin: 20 * u; anchors.verticalCenter: parent.verticalCenter
+            anchors.right: parent.right; anchors.rightMargin: 20 * u; y: 22 * u
             width: 180 * u; height: 72 * u
             label: I18n.tr("Discover", store.lang)
             active: store.online
             onClicked: repos.discoverAsked()
+        }
+        Rectangle { visible: store.canAuto; x: 20 * u; y: 116 * u; width: parent.width - 40 * u; height: 1; color: M.line }
+        Text { visible: store.canAuto; x: 24 * u; y: 117 * u; width: parent.width - 170 * u; height: 74 * u; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+               text: store.autoAdd && store.discover.looking ? "Looking for new repositories..." : "Add repositories automatically"; color: M.text; font.pixelSize: 24 * u }
+        StoreSwitch {                             // the same switch is in the settings
+            u: store.u * 1.2
+            visible: store.canAuto
+            anchors.right: parent.right; anchors.rightMargin: 20 * store.u; y: 118 * store.u
+            width: 104 * store.u; height: 72 * store.u
+            label: "Add repositories automatically"
+            on: store.autoAdd; active: store.online
+            onClicked: store.act("/api/auto-add?on=" + (store.autoAdd ? "0" : "1"))
         }
     }
     Row {
@@ -85,15 +97,16 @@ Item {
 
     function nameOf(r) { return r.name !== "" ? r.name : r.on === false ? store.repoText(r) : r.error !== "" ? "Could not be read" : "Not read yet" }
     function about(r) {
-        return r.on === false ? I18n.tr("Off: its apps are not shown", store.lang) : r.error !== "" ? r.error
-             : r.loaded ? store.count(r.apps, "app") + (r.noBranches ? I18n.tr(", branches could not be read", store.lang) : "") : store.looking ? I18n.tr("Reading...", store.lang) : ""
+        return r.on === false ? "Off: its apps are not shown" : r.error !== "" ? r.error
+             : r.loaded ? store.count(r.apps, "app") + (r.auto === true ? ", added automatically" : "") + (r.noBranches ? ", branches could not be read" : "") : store.looking ? "Reading..." : ""
     }
 
     SwipeList {
         id: tabList; store: repos.store
         anchors.top: heading.bottom; anchors.topMargin: (repos.small ? 14 : 6) * u; anchors.bottom: parent.bottom
         width: parent.width
-        model: store.repos
+        rows: store.repos                         // each switch and each reading makes a new list: it stays where it is
+        keyOf: function (r) { return r.url }
         delegate: Rectangle {
             id: repoRow
             property bool on: modelData.on !== false            // off: listed, but greyed out and without apps
@@ -131,8 +144,8 @@ Item {
                     width: 72 * u; height: 88 * u; kind: "icon"
                     label: I18n.tr("Remove", store.lang); icon: "icon-remove.png"
                     active: !store.busy
-                    onClicked: store.ask(I18n.tr("Remove this repository?", store.lang), store.repoText(modelData) + "\n\nApps already installed from it stay installed.",
-                                         "/api/repo/remove?index=" + modelData.index, "", I18n.tr("Remove", store.lang))
+                    onClicked: store.ask("Remove this repository?", store.repoText(modelData) + "\n\nApps already installed from it stay installed." + (store.autoAdd ? " It is not added automatically again." : ""),
+                                         "/api/repo/remove?index=" + modelData.index, "", "Remove")
                 }
                 StoreSwitch {
                     u: store.u

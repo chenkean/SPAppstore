@@ -27,6 +27,14 @@ def answer(web, names, path="spappstore.json"):
         json.dump({"total_count": len(items), "items": items}, f)
 
 
+def github(web, word, names):
+    """what GitHub's own search says; a name in a tuple is a fork"""
+    os.makedirs(os.path.join(web, "search"), exist_ok=True)
+    items = [{"full_name": n[0] if isinstance(n, tuple) else n, "fork": isinstance(n, tuple), "private": False, "owner": {"login": "x"}} for n in names]
+    with open(os.path.join(web, "search", word), "w") as f:
+        json.dump({"total_count": len(items), "incomplete_results": False, "items": items}, f)
+
+
 def run(certs):
     web = os.path.join(WORK, "web")
     index = lambda name, *apps, **more: dict({"format": 1, "name": name, "apps": [app_entry(0x100 + i, a) for i, a in enumerate(apps)]}, **more)
@@ -103,6 +111,8 @@ def run(certs):
         check("discover: and that can be switched on again", ok and not os.path.exists(mark))
         ok = api("/api/ask?what=install&on=0", post=True)["ok"] and not api("/api/state")["installAsk"] and api("/api/state")["addAsk"] and os.path.isfile(mark.replace("add-", "install-"))
         check("asking before an app is installed is a choice of its own", ok and api("/api/ask?what=install&on=1", post=True)["ok"] and api("/api/state")["installAsk"])
+        ok = api("/api/ask?what=uninstall&on=0", post=True)["ok"] and not api("/api/state")["uninstallAsk"] and api("/api/state")["installAsk"] and os.path.isfile(mark.replace("add-", "uninstall-"))
+        check("and so is asking before one is uninstalled", ok and api("/api/ask?what=uninstall&on=1", post=True)["ok"] and api("/api/state")["uninstallAsk"])
         look()
 
         # the owner changes their mind, and one server has a problem
@@ -110,7 +120,7 @@ def run(certs):
         publish(web, "carl/no", index("Says no", "Secret", discoverable=True))
         publish(web, "flaky/500", index("Flaky", "App"))
         answer(web, names + ["flaky/500"])
-        time.sleep(10.5)                                    # AGAIN_MS
+        time.sleep(15.5)                                    # AGAIN_MS
         r, d = look("?again=1")
         full = [x["full"] for x in d["found"]]
         check("discover: looking again follows what the owners say now", full == ["ann/plain", "carl/no", "eve/odd"], d)
@@ -118,7 +128,7 @@ def run(certs):
 
         open(os.path.join(web, "api", "cut"), "w").write("/eve/odd/")
         answer(web, names)
-        time.sleep(10.5)
+        time.sleep(15.5)
         r, d = look("?again=1")
         check("discover: one whose answer breaks off in the middle stays, and is not taken for one that does not want to be found",
               not os.path.exists(os.path.join(web, "api", "cut")) and [x["full"] for x in d["found"]] == ["ann/plain", "carl/no", "eve/odd"], d)
@@ -145,7 +155,48 @@ def run(certs):
         r, d = look()
         check("discover: and nothing is lost by that", [x["full"] for x in d["found"]] == many and d["skipped"] == 0, d)
 
-        # the search does not answer as it should
+        # GitHub's own search knows others; one search that does not answer is no reason to do without the rest
+        def error(code, code_github):
+            for d, c in (("api", code), ("search", code_github)):
+                f = os.path.join(web, d, "status")
+                if c:
+                    os.makedirs(os.path.dirname(f), exist_ok=True)
+                    open(f, "w").write(c)
+                elif os.path.exists(f):
+                    os.remove(f)
+        for full, name in (("zoe/by-name", "Named after it"), ("yan/for-the-car", "Says Sensus"), ("xia/a-copy", "A fork"), ("wim/hidden", "Hidden")):
+            publish(web, full, index(name, "App of " + name, discoverable=full != "wim/hidden"))
+        answer(web, ["ann/plain", "ann/plain"])
+        github(web, "spappstore", ["zoe/by-name", "ANN/plain", ("xia/a-copy",), "wim/hidden", "nobody/without-an-index", "not a name"])
+        github(web, "sensus", ["yan/for-the-car", "zoe/by-name"])
+
+        def again():
+            nonlocal svc
+            svc.terminate(); svc.wait()
+            svc = start_service(root, "--web", str(WEB_PORT))
+            state()
+        found = lambda d: [x["full"].lower() for x in d["found"]]       # GitHub's own spelling counts, whichever search is first
+        again()
+        n = asked("/search/")
+        r, d = look()
+        check("discover: what every search finds is put together, each once, without forks", found(d) == ["ann/plain", "yan/for-the-car", "zoe/by-name"] and d["error"] == "" and not asked("a-copy"), d)
+        check("discover: GitHub is asked twice each time, which is as often as it allows", asked("/search/") == n + 2, asked("/search/") - n)
+        error("", "403")
+        again()
+        r, d = look()
+        check("discover: GitHub was asked too often: what was known from it stays, and it says that some may be missing",
+              found(d) == ["ann/plain", "yan/for-the-car", "zoe/by-name"] and d["error"].startswith("Some repositories may be missing. The search is busy"), d)
+        error("500", "")
+        again()
+        r, d = look()
+        check("discover: the same the other way round", found(d) == ["ann/plain", "yan/for-the-car", "zoe/by-name"] and "gitgrep.com answered 500" in d["error"] and d["error"].startswith("Some"), d)
+        error("", "")
+        time.sleep(15.5)
+        r, d = look()
+        check("discover: after that it need not be told to look again", found(d) == ["ann/plain", "yan/for-the-car", "zoe/by-name"] and d["error"] == "", d)
+        answer(web, many)
+
+        # no search answers as it should
         def restart():
             nonlocal svc
             svc.terminate(); svc.wait()
@@ -153,23 +204,25 @@ def run(certs):
                 os.remove(kept)
             svc = start_service(root, "--web", str(WEB_PORT))
             state()
-        fail = os.path.join(web, "api", "status")
-        open(fail, "w").write("429 120")
+        error("429 120", "403")
         restart()
         n = asked("/api/search")
         r, d = look()
         check("discover: a search that is busy is said in words", "busy" in d["error"] and d["found"] == [], d)
-        os.remove(fail)
+        error("", "")
+        n2 = asked("/search/")
         r, d = look("?again=1")
-        check("discover: and is left alone for as long as it asked", asked("/api/search") == n + 1 and "busy" in d["error"], (asked("/api/search") - n, d))
-        open(fail, "w").write("500")
+        check("discover: and is left alone for as long as it asked", asked("/api/search") == n + 1 and asked("/search/") == n2 and "busy" in d["error"], (asked("/api/search") - n, d))
+        error("500", "500")
         restart()
         r, d = look()
         check("discover: a search that is out of order", "500" in d["error"] and d["found"] == [], d)
-        os.remove(fail)
+        error("", "")
         r, d = look("?again=1")
-        check("discover: trying again works at once", len(d["found"]) == 20 and d["error"] == "", d)
+        check("discover: trying again works at once", len(d["found"]) == 23 and d["error"] == "", d)
         open(os.path.join(web, "api", "search"), "w").write("<html>")
+        for word in ("spappstore", "sensus"):
+            open(os.path.join(web, "search", word), "w").write("<html>")
         restart()
         r, d = look()
         check("discover: an answer that is no JSON", d["error"] != "" and d["found"] == [], d)

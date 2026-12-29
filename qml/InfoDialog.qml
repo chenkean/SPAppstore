@@ -17,6 +17,7 @@ Rectangle {
     color: M.scrim
     signal logsAsked()
     signal versionsAsked()
+    signal shareAsked()
     function open() { visible = true }
 
     MouseArea { anchors.fill: parent; onClicked: info.visible = false }
@@ -34,6 +35,13 @@ Rectangle {
                     Text { text: modelData[0]; color: M.text2; font.pixelSize: 24 * u }
                     Text { x: 230 * u; width: parent.width - x; elide: Text.ElideRight; text: modelData[1]; color: M.text; font.pixelSize: 24 * u }
                 }
+            }
+            StoreButton {                         // they were shared by another version than this one: once more, if the user likes to
+                u: info.u
+                visible: store.telemetry !== null && store.telemetry.again === true
+                width: parent.width; height: 72 * u; kind: "tonal"
+                label: "Share car metrics again"
+                onClicked: { info.visible = false; info.shareAsked() }
             }
             Row {
                 anchors.right: parent.right; spacing: 8 * u

@@ -8,17 +8,21 @@ update and remove apps, update the Store. Apps are only unpacked, not run:
 they are programs for the head unit.
 
     python build.py host           once, and after changing the service
-    python tools/preview.py        [--demo] [--fresh] [--slow] [--widget] [--screenshot FILE]
+    python tools/preview.py        [--demo] [--fresh] [--ihu 3.0] [--slow] [--widget] [--screenshot FILE]
 
   --demo             GitHub and its search are played by this PC, with made-up repositories: to try Discover with more
                      of them than there are, and with some that must not show up. Always starts empty; needs openssl
 
   --fresh            start with an empty stand-in unit (forget repositories and installed apps)
+  --ihu 3.0|3.2      the unit it stands in for (without it a 3.2): apps for others are not supported there
   --widget           the size of the app's place on the unit's home screen (748 x 397)
   --slow             take a few seconds over every download and step, as a slow connection would,
                      so the progress dialog can be watched
   --screenshot FILE  save a picture of the window after a few seconds and leave
   --lang en|zh       start the screen in English or Chinese (default is Chinese; the language can also be changed in Settings)
+
+Opening the preview counts as starting the car. So to try "Update in the background": switch it on, wait for part 1 of the
+test, close the window, open it again for part 2, and a third time for the updates. The minutes it waits in a car are seconds here.
 
 Needs PySide6 (pip install PySide6). The stand-in unit is build/preview/unit;
 the Store's log is in HDD3/Qt/0x000000C1/data/store.log there."""
@@ -133,8 +137,32 @@ def prepare(fresh, authority=None):
         with open(os.path.join(STORE, "default-repos.txt"), "w") as f:
             f.write("demo/starter\ndemo/second\n")
         os.remove(os.path.join(STORE, "update-repo.txt"))
+    manifest = os.path.join(STORE, "ManifestFile.ini")
+    if not os.path.isfile(manifest):                # updates in the background have the unit start the service through it
+        sys.path.insert(0, os.path.join(APP, "tests"))
+        import harness
+        conf = os.path.join(ROOT, "app.conf")
+        with open(conf, "w") as f:
+            f.write("PackageID = 0x000000C1\nPartNumber = 99535041AA\nApplicationName = SPAppstore\nViewProcess = SPAppstore.exe\nVersion = %d\n" % harness.store_version())
+        subprocess.check_call([sys.executable, os.path.join(harness.SDK, "tools", "ihu-manifest.py"), conf, manifest], stdout=subprocess.DEVNULL)
+        os.remove(conf)
     # under the name it has on the unit, so that an update of the Store can start it again
     shutil.copy(SVC, os.path.join(STORE, EXE))
+
+
+def be_unit(ihu):
+    """the display driver and the board tell the service what unit this is"""
+    drivers = {"3.0": "DDI_SGX.dll", "3.2": "DDI_RGX.dll"}
+    if ihu not in drivers:
+        sys.exit("--ihu takes 3.0 or 3.2")
+    windows = os.path.join(ROOT, "Windows")
+    os.makedirs(windows, exist_ok=True)
+    for name in drivers.values():
+        if os.path.exists(os.path.join(windows, name)):
+            os.remove(os.path.join(windows, name))
+    open(os.path.join(windows, drivers[ihu]), "w").close()
+    with open(os.path.join(ROOT, "board"), "w") as f:
+        f.write("5 0x00010000")                     # that of a 3.2; with the other driver nobody asks for it
 
 
 def main():
@@ -162,7 +190,9 @@ def main():
     prepare("--fresh" in args or bool(authority), authority)
     if authority:
         demo_installed()
-    subprocess.Popen([os.path.join(STORE, EXE), "--root", ROOT] + options + (["--slow"] if "--slow" in args else []), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    be_unit(args[args.index("--ihu") + 1] if "--ihu" in args else "3.2")
+    open(os.path.join(ROOT, "boot"), "w").close()   # each time the preview is opened, the car has just been started
+    subprocess.Popen([os.path.join(STORE, EXE), "--root", ROOT, "--quick"] + options + (["--slow"] if "--slow" in args else []), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     app = QGuiApplication(sys.argv[:1])
     view = QQuickView()

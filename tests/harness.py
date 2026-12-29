@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import ssl
+import struct
 import subprocess
 import sys
 import threading
@@ -21,12 +22,12 @@ REPO_TOOL = [sys.executable, os.path.join(APP, "tools", "repo-tool.py")]
 QUIET = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 STRICT = bool(os.environ.get("STRICT"))                 # the service that ends where the C code is not well defined (strict_build.py)
 SVC = os.path.join(APP, "build", "strict" if STRICT else "host", "storesvc.exe")
-PARTS = ("store", "network", "selfupdate", "ihu", "arbiter", "handover", "branches", "versions", "pictures", "autostart", "updates", "betas", "conflicts", "usb", "usbself", "discover", "cache", "oldlogs", "queue", "queuelive", "damaged")          # independent of each other: each has its own folder and ports, all run at once
+PARTS = ("store", "network", "selfupdate", "ihu", "arbiter", "handover", "branches", "versions", "pictures", "autostart", "updates", "betas", "conflicts", "usb", "usbself", "discover", "cache", "oldlogs", "queue", "queuelive", "damaged", "background", "backguard", "backself", "autoadd", "telemetry", "notify", "powercut")          # independent of each other: each has its own folder and ports, all run at once
 PART = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in PARTS else ""
 UNIT = os.environ.get("UNIT", "")                       # 3.0 or 3.2: the car's own programs, on an emulated unit (arm_unit.py)
-UNIT_PARTS = ("store", "discover", "cache", "oldlogs", "queue", "queuelive", "branches", "conflicts", "pictures", "usb", "damaged")        # those that can run there: the others need the PC's service
+UNIT_PARTS = ("store", "discover", "autoadd", "cache", "oldlogs", "queue", "queuelive", "branches", "conflicts", "pictures", "usb", "damaged", "background", "backguard", "backself", "telemetry", "powercut")        # those that can run there: the others need the PC's service
 WORK = os.path.join(APP, "build", "selftest" + ("-" + UNIT if UNIT else "-strict" if STRICT else ""), PART)
-FIRST = 47211 + 20 * (PARTS.index(PART) if PART else 0) + 1000 * (["", "3.0", "3.2"].index(UNIT) or 3 * STRICT)
+FIRST = 47211 + 15 * (PARTS.index(PART) if PART else 0) + 410 * (["", "3.0", "3.2"].index(UNIT) or 3 * STRICT)
 API_PORT, WEB_PORT, BAD_PORT, CLEAN_PORT, UPDATE_PORT = range(FIRST, FIRST + 5)
 SILENT_PORT = FIRST + 5
 PERMIT = os.path.join(APP, "build", "host", "permit-test.exe")
@@ -63,7 +64,7 @@ def make_certs(d):
     os.makedirs(d, exist_ok=True)
     env = dict(os.environ, MSYS_NO_PATHCONV="1")
     ext = os.path.join(d, "san.cnf")
-    open(ext, "w").write("subjectAltName=DNS:localhost,DNS:github.com,DNS:raw.githubusercontent.com,DNS:release-assets.githubusercontent.com,DNS:www.gitgrep.com\nbasicConstraints=CA:FALSE\n")
+    open(ext, "w").write("subjectAltName=DNS:localhost,DNS:github.com,DNS:raw.githubusercontent.com,DNS:release-assets.githubusercontent.com,DNS:www.gitgrep.com,DNS:api.github.com\nbasicConstraints=CA:FALSE\n")
     for ca in ("good", "other"):
         def run(*a):
             subprocess.check_call([ssl_exe] + list(a), cwd=d, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -84,6 +85,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     asked = []                                          # every path that was asked for
     log = []                                            # and of those: (number of the connection, host, path, status)
     conns = 0
+    hold = threading.Event()                            # while it is set, packages do not come: an update stays where it is
 
     def setup(self):
         Handler.conns += 1
@@ -99,6 +101,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         Handler.asked.append(self.path)
+        while Handler.hold.is_set() and self.path.endswith(".zip"):
+            time.sleep(0.02)
         status = os.path.join(self.directory, "api", "status")       # the search, out of order: "429 120" = with Retry-After
         if "/flaky/" in self.path or (self.path.startswith("/api/search") and os.path.isfile(status)):
             code, *after = open(status).read().split() if "/flaky/" not in self.path else ["500"]
@@ -108,6 +112,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        if self.path.startswith("/search/repositories?"):            # GitHub's search: the file has the first word that is searched for as its name
+            word = urllib.parse.parse_qs(self.path.split("?")[1])["q"][0].split()[0]
+            status = os.path.join(self.directory, "search", "status")
+            if os.path.isfile(status):
+                self.send_response(int(open(status).read()))
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            self.path = "/search/" + word
+            if not os.path.isfile(os.path.join(self.directory, "search", word)):
+                self.path = "/search/none"
+                os.makedirs(os.path.join(self.directory, "search"), exist_ok=True)
+                open(os.path.join(self.directory, "search", "none"), "w").write('{"total_count": 0, "items": []}')
         cut = os.path.join(self.directory, "api", "cut")             # of a path with this in it only half comes, once
         if os.path.isfile(cut) and open(cut).read() in self.path:
             os.remove(cut)
@@ -245,6 +262,9 @@ def make_unit(name, certs):
         os.makedirs(os.path.join(root, "Windows"))
         open(os.path.join(root, "Windows", {"3.0": "DDI_SGX.dll", "3.2": "DDI_RGX.dll"}[UNIT]), "w").close()
     shutil.copy(os.path.join(certs, "good-ca.pem"), os.path.join(app, "cacert.pem"))
+    if PART != "notify":                                # else each refresh would search for repositories once more
+        os.makedirs(os.path.join(os.path.dirname(app), "data"))
+        open(os.path.join(os.path.dirname(app), "data", "notify-off"), "w").write("16")
     return root, app
 
 
@@ -272,6 +292,20 @@ def make_pkg(folder, pid, name, version, extra=None):
     for rel, data in (extra or {}).items():
         open(os.path.join(folder, rel), "wb").write(data)
     return folder
+
+
+def program(*code):
+    """a small program for the unit: one Thumb function of these half words, listed in .pdata as compilers do"""
+    text = struct.pack("<%dH" % len(code), *code).ljust(512, b"\0")
+    head = b"MZ" + bytes(58) + struct.pack("<I", 64) + b"PE\0\0" + struct.pack("<HHIIIHH", 0x1C2, 2, 0, 0, 0, 224, 0x102)
+    head += struct.pack("<HHIIIIIII", 0x10B, 0, 512, 512, 0, 0x1001, 0x1000, 0x2000, 0x10000).ljust(224, b"\0")
+    head += struct.pack("<8sIIIIIIHHI", b".text", len(code) * 2, 0x1000, 512, 512, 0, 0, 0, 0, 0x60000020)
+    head += struct.pack("<8sIIIIIIHHI", b".pdata", 8, 0x2000, 512, 1024, 0, 0, 0, 0, 0x40000040)
+    return head.ljust(512, b"\0") + text + struct.pack("<II", 0x1001, 1 | len(code) << 2).ljust(512, b"\0")
+
+
+RUNS = program(0x2000, 0x4770)                          # movs r0, #0; bx lr
+DIVIDES = program(0xFBB0, 0xF0F1, 0x4770)               # udiv r0, r0, r1: a Cortex-A9 has none
 
 
 def soon(what):

@@ -1,4 +1,6 @@
 """The app that is opened after the unit has started."""
+import random
+
 from harness import *
 
 
@@ -46,7 +48,7 @@ def run(certs):
         ok = api("/api/autostart?id=0x71", post=True)["ok"]
         check("autostart: an installed app can be chosen, for the next start", ok and state()["autostart"] == "0x00000071" and open(asked).read() == "")
         check("start at boot: on with the choice, one line in [Common] and nothing else changed", common().count(line) == 1 and
-              text().replace(line + "\r\r\n", "") == shipped.decode("utf-16"), common()[-300:])
+              text().replace(line + "\r\r\n", "").rstrip("\r\n") == shipped.decode("utf-16").rstrip("\r\n"), common()[-300:])
         got = start(12)
         check("autostart: the app manager is asked to open it", got == "3 0x00000071 -" and state()["autostart"] == "0x00000071", got)
         time.sleep(0.5)
@@ -60,11 +62,47 @@ def run(certs):
         os.remove(asked)
         job("/api/uninstall?id=0x71")
         check("autostart: removing the app ends it", state()["autostart"] == "0x00000000" and not os.path.exists(os.path.join(data, "autostart")))
-        check("start at boot: off with it, and the manifest is the shipped one again", open(manifest, "rb").read() == shipped)
+        size = os.path.getsize(manifest)
+        check("start at boot: off with it, and the manifest is the shipped one again, but for blank lines at the end", text().rstrip("\r\n") == shipped.decode("utf-16").rstrip("\r\n"), text()[-200:])
+
+        # the service ends in the middle of it, as when the unit goes down: earlier versions could lose the manifest there
+        job("/api/install?repo=0&id=0x71")
+        good, seen = True, ""
+        stop_services()
+        svc = [subprocess.Popen(cmd, **QUIET)]
+        state()
+
+        def ask(path):
+            try:
+                api(path, post=True)
+            except OSError:
+                pass                                        # it was ended before it could answer
+        for i in range(24):
+            on = i % 2 == 0
+            threading.Thread(target=ask, args=("/api/autostart?id=" + ("0x71" if on else "0"),), daemon=True).start()
+            time.sleep(random.random() * 0.012)
+            svc[0].kill(); svc[0].wait()
+            there = os.path.isfile(manifest) and text().replace(line + "\r\r\n", "").rstrip("\r\n") == shipped.decode("utf-16").rstrip("\r\n")
+            if not there:
+                good, seen = False, "round %d: %s" % (i, os.listdir(app))
+                break
+            svc[0] = subprocess.Popen(cmd, **QUIET)
+            state()
+        check("start at boot: the manifest is whole wherever the service ends", good, seen)
+        api("/api/autostart?id=0", post=True)
+        check("start at boot: and it does not grow", os.path.getsize(manifest) == size, (os.path.getsize(manifest), size))
+        svc[0].kill(); svc[0].wait()
+        os.rename(manifest, manifest + ".new")
+        svc[0] = subprocess.Popen(cmd, **QUIET)
+        state()
+        check("start at boot: one that an earlier version lost half-way is back", os.path.isfile(manifest) and not os.path.exists(manifest + ".new"), os.listdir(app))
+        shipped = open(manifest, "rb").read()
+        job("/api/uninstall?id=0x71")
 
         job("/api/install?repo=0&id=0x71")
-        with open(manifest, "rb"):                      # in use: it cannot be changed
-            r = api("/api/autostart?id=0x71", post=True)
+        os.chmod(manifest, 0o444)                       # it cannot be changed
+        r = api("/api/autostart?id=0x71", post=True)
+        os.chmod(manifest, 0o666)
         check("start at boot: no choice without it", r["ok"] is False and state()["autostart"] == "0x00000000" and
               not os.path.exists(os.path.join(data, "autostart")) and open(manifest, "rb").read() == shipped, r)
 

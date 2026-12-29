@@ -29,11 +29,14 @@ import "@QML@" as Q
 Item {
     id: w; width: @W@; height: @H@
     Q.Store { id: s; anchors.fill: parent }
+    property int clicks: 0
+    MouseArea { anchors.fill: parent; onPressed: w.clicks++; onWheel: {} }         // this window is on somebody's desktop: what they click is not for the Store
     function each(item, f) { for (var i = 0; i < item.children.length; i++) { f(item.children[i]); each(item.children[i], f) } }
     function having(name) { var r = null; each(s, function (c) { if (!r && c[name] !== undefined) r = c }); return r }
     function seen(c) { for (; c && c !== w; c = c.parent) if (!c.visible) return false; return true }
     function button(label) { var r = null; each(s, function (c) { if (c.label === label && c.clicked && seen(c)) r = c }); return r }
-    function tap(label) { var b = button(label); check("there is a button " + label, !!b); if (b) b.clicked() }
+    function tap(label) { var b = button(label); check("there is a button " + label, !!b); if (b) { if (b.pressedButtons !== undefined) b.clicked(null); else b.clicked() } }
+    function text(part) { var r = null; each(s, function (c) { if (typeof c.text === "string" && c.text.indexOf(part) >= 0 && c.wrapMode !== undefined && seen(c)) r = c }); return r }
     function list() { var r = null; each(s, function (c) { if (c.rowX !== undefined && c.sideways !== undefined && seen(c)) r = c }); return r }
     function check(what, ok, more) { console.log((ok ? "ok    " : "FAIL  ") + what + (ok ? "" : "  -> " + more)) }
     function rows(what, n) {
@@ -48,6 +51,9 @@ Item {
     function old() { var n = 0; for (var i = 0; i < s.installed.length; i++) if (s.installed[i].versionCode < 100) n++; return n }
     // [what to wait for, what to do then]
     property var steps: [
+        [function () { return read(2) && having("asking").visible && s.telemetry.report !== "" }, function () { last = having("asking"); check("the question about the hardware report comes", last.visible && !!text("Never your VIN"), ""); tap("See what is sent") }],
+        [idle, function () { check("it shows the report", !!text('"model_code"'), ""); tap("Back"); tap("No thanks") }],
+        [function () { return s.telemetry.asked && idle() }, function () { check("a no is kept", !last.visible && !s.telemetry.on, JSON.stringify(s.telemetry)) }],
         [function () { return read(2) }, function () { rows("apps", s.offers.length); s.tab = "installed" }],
         [idle, function () { rows("installed", s.installed.length); s.tab = "repos" }],
         [idle, function () { rows("repositories", 2); s.addRepo("benno/ihu-games", -1) }],
@@ -61,18 +67,43 @@ Item {
         [function () { return read(3) }, function () {
             var r = null; for (var i = 0; i < s.repos.length; i++) if (s.repos[i].branches && s.repos[i].branches.length > 1) r = s.repos[i]
             check("there are branches to choose from", !!r, JSON.stringify(s.repos)); last = having("repo"); if (r) last.open(r) }],
-        [idle, function () { check("the choice of a branch opens", last.visible, ""); last.visible = false; s.tab = "apps" }],
+        [idle, function () { check("the choice of a branch opens", last.visible, last + ", " + clicks + " clicks in the window, " + JSON.stringify(last.repo)); last.visible = false; s.tab = "apps" }],
         [idle, function () { each(s, function (c) { if (c.sourcesAsked) last = c }); last.search("compass") }],
         [idle, function () { rows("a search in the apps", 1); last.search("") }],
-        [idle, function () { rows("the search is over", s.offers.length); last = having("channelAsked"); last.open() }],
-        [idle, function () { check("the settings open", last.visible, ""); last.visible = false; last = having("logsAsked"); last.open() }],
+        [idle, function () { rows("the search is over", s.offers.length); last.filter(false) }],
+        [idle, function () { rows("the filter is off", s.offers.length); last.filter(true) }],
+        [idle, function () { rows("the filter is on again", s.offers.length); last = having("channelAsked"); last.open() }],
+        [idle, function () { check("the settings open, in groups", last.visible && !!text("Storage") && !!text("Show notifications") && s.notify.all, JSON.stringify(s.notify)); tap("Show notifications") }],
+        [function () { return !s.notify.all && idle() }, function () { check("a switch there works, and what depends on it goes", !s.notify.all && !button("New apps"), JSON.stringify(s.notify)); tap("Show notifications") }],
+        [function () { return s.notify.all && idle() }, function () { check("and comes back", !!button("New apps"), ""); last.visible = false; last = having("logsAsked") }],
+        [idle, function () { s.act("/api/details?on=1") }],
+        [function () { return s.details && idle() && !!button("Details of " + s.offers[0].app.name) }, function () { tap("Details of " + s.offers[0].app.name) }],
+        [idle, function () { check("a card opens, with what there is to know", !!text("App ID") && !!text("SHA-256 of the package"), ""); tap("Details of " + s.offers[0].app.name) }],
+        [idle, function () { check("and closes", !text("App ID"), ""); s.act("/api/details?on=0"); s.act("/api/allow?on=1") }],
+        [function () { return !s.details && s.st.allowed && idle() }, function () { s.act("/api/background?on=1") }],
+        [function () { return s.back && s.back.state === "second" && idle() }, function () { check("the test run of updates in the background gets through its first part", s.back.state === "second" && !text("did not get through"), JSON.stringify(s.back)); s.act("/api/background?on=0") }],
+        [function () { return s.back.state === "off" && idle() }, function () { check("and can be switched off", s.back.state === "off", ""); last.open() }],
         [idle, function () { check("the info page opens", last.visible, ""); last.visible = false; last = having("files"); last.open() }],
         [idle, function () { check("the USB page opens", last.visible, ""); last.visible = false; check("there are updates", old() > 1, old()); tap("Update all") }],
         [function () { return s.busy || button("Yes") }, function () { if (button("Yes")) tap("Yes") }],
         [function () { return s.busy }, function () { rows("while apps are updated", s.offers.length) }],
         [function () { return idle() && old() === 0 }, function () { check("all are up to date", old() === 0, old()); s.tab = "installed" }],
         [idle, function () { rows("installed, after the updates", s.installed.length); s.tab = "repos" }],
-        [idle, function () { rows("the repositories are still there", 3); Qt.quit() }]]
+        [idle, function () { rows("the repositories are still there", 3); check("none is added automatically so far", !s.autoAdd, ""); s.act("/api/auto-add?on=1") }],
+        [function () { return s.autoAdd && read(8) }, function () { rows("those that Discover found were added automatically, but for the one that was removed", 8); check("they say so", s.repos.filter(function (r) { return r.auto }).length === 5, JSON.stringify(s.repos)); s.act("/api/auto-add?on=0") }],
+        [function () { return !s.autoAdd && idle() }, function () { rows("they stay when that is switched off", 8); var l = list(); l.contentY = l.originY + 150; w.place = top(); s.switchRepo(3, false) }],
+        [function () { return s.repos[3].on === false && idle() }, function () { rows("one far down was switched off", 8) }],
+        [idle, function () { stays("the list stays where it is"); s.switchRepo(3, true) }],       // a step later: this Qt lets the timer in while it makes the rows anew
+        [function () { return s.repos[3].on !== false && read(8) }, function () { rows("and on again", 8) }],
+        [idle, function () { stays("the list still stays where it is"); s.tab = "installed"; last = s.installed.length }],
+        [idle, function () { check("starting with the car is not offered", !button("Start with car") && !button("Starts with car"), ""); tap("Uninstall") }],
+        [idle, function () { tap("Yes") }],
+        [function () { return s.installed.length === last - 1 && idle() }, function () {
+            check("an app is uninstalled, and the banner says so without a dialog", s.outcome && /removed$/.test(s.outcome.title) && !!text(s.outcome.title) && !having("selfUpdate").visible && s.removing === "", JSON.stringify(s.outcome))
+            if (last > 1) rows("installed, without the one that is gone", last - 1); Qt.quit() }]]
+    property var place: null
+    function top() { var l = list(), y = l.contentY + 12, r = l.itemAt(l.width / 2, y); return { row: l.indexAt(l.width / 2, y), y: r ? r.y - l.contentY : 999, from: l.contentY + " of " + l.originY } }       // what one sees: this Qt moves originY about
+    function stays(what) { var t = top(); check(what, w.place.row > 0 && t.row === w.place.row && Math.abs(t.y - w.place.y) < 2, JSON.stringify([w.place, t])) }
     property int at: 0
     property int waited: 0
     Timer { interval: 100; running: true; repeat: true
@@ -112,7 +143,7 @@ def main():
         options, ca = main.demo = getattr(main, "demo", None) or preview.demo()
         preview.prepare(True, ca)
         preview.demo_installed()
-        subprocess.Popen([os.path.join(preview.STORE, preview.EXE), "--root", preview.ROOT] + options, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen([os.path.join(preview.STORE, preview.EXE), "--root", preview.ROOT, "--quick", "--telemetry", "preview"] + options, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         text = DRIVER.replace("@QML@", "file:///" + os.path.join(HERE, "qml").replace("\\", "/")).replace("@W@", str(SIZES[name][0])).replace("@H@", str(SIZES[name][1]))
         path = os.path.join(HERE, "build", "qt51", "driver-%s.qml" % name)
         open(path, "w").write(text)

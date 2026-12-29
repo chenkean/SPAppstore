@@ -3,6 +3,7 @@
 
 var surface = "#131314"            // behind everything
 var card = "#1e1f20"               // cards and bars
+var cardOff = "#18191a"            // the card of an app that is not for this unit
 var dialog = "#282a2c"
 var raised = "#37393b"             // keys, the off state of a switch
 var line = "#444746"
@@ -17,6 +18,8 @@ var tonal = "#364050"
 var onTonal = "#d7e3f8"
 var good = "#6dd58c"
 var onGood = "#0a3818"
+var goodCard = "#0f5223"           // the same, quieter: a version that can be updated to
+var onGoodCard = "#c4eed0"
 var danger = "#f2b8b5"
 var onDanger = "#601410"
 var red = "#c62828"                // the button that removes something

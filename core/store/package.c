@@ -281,5 +281,9 @@ look:
     st_fmt(path, sizeof path, "%s\\%s", stage_app, rel);
     if (!runs_here(path)) return "The app's program is not made for this unit. Nothing was changed.";
   }
+  if (background_working()) {                         /* nobody is there to see how it goes */
+    job_phase(job, "checking the programs", 0);
+    return cpu_check(stage_app, info->view, err, errcap);
+  }
   return 0;
 }

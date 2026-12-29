@@ -1,4 +1,4 @@
-// SPAppstore - the gear that opens SettingsDialog. As large as the "i" beside it (InfoButton.qml).
+// SPAppstore - the gear that opens SettingsPage. As large as the "i" beside it (InfoButton.qml).
 import QtQuick 2.0
 import "Material.js" as M
 import "i18n.js" as I18n

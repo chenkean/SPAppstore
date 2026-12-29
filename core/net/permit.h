@@ -20,7 +20,8 @@ typedef struct {
   unsigned done;                            /* view: the request that state and text answer, written last */
   unsigned state;                           /* view: PERMIT_READY or PERMIT_FAILED */
   unsigned epoch;                           /* view: changes when a new view starts; what the old one held is gone */
-  char text[160];                           /* view: what happened, for the log and the screen */
+  char text[156];                           /* view: what happened, for the log and the screen */
+  unsigned hidden;                          /* view: 1 while the unit shows nothing of it. It was the end of text, which views before 1.4 leave 0 */
 } permit_block;
 
 #define PERMIT_LOAD(p) __atomic_load_n(&(p), __ATOMIC_ACQUIRE)

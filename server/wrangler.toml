@@ -1,0 +1,26 @@
+# The server that takes Homebrew's hardware reports (Cloudflare Worker + D1). Nothing in here is a secret.
+name = "report"
+main = "src/worker.js"
+compatibility_date = "2026-03-01"
+workers_dev = false             # no address of its own: front/ is the public side
+preview_urls = false
+
+[observability]
+enabled = false                 # no request logs: they would hold addresses
+
+[vars]
+CLOSED = "0"                    # "1": every car is told to stop sending for good (HTTP 410)
+DAILY_CAP = "2000"              # reports taken per day, from everybody together
+
+[triggers]
+crons = ["17 3 * * *"]          # deletes what is older than 12 months
+
+[[d1_databases]]
+binding = "DB"
+database_name = "telemetry"
+database_id = "00000000-0000-0000-0000-000000000000"    # put in when the database is made
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }    # per address; many cars can share one on a mobile network

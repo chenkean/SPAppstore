@@ -1,0 +1,8 @@
+# copied from server/front.toml.example to local/front/wrangler.toml, with the project's real name: see docs/telemetry.md
+name = "the-name-in-the-address"
+pages_build_output_dir = "../../front"
+compatibility_date = "2026-03-01"
+
+[[services]]
+binding = "REPORT"
+service = "report"

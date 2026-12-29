@@ -10,6 +10,7 @@ function text(phase, done, total) {
           : phase === "reading" ? "Reading and checking the file" : phase === "keeping" ? "Keeping the installed version"
           : phase === "unpacking" ? "Unpacking" : phase === "installing" ? "Putting it into place"
           : phase === "handing over" ? "The unit is installing it"
+          : phase === "checking the programs" ? "Checking the program for this car's processor"
           : phase === "removing" ? "Uninstalling" : "Starting"
     if (total > 0 && (phase === "downloading" || phase === "reading" || phase === "unpacking")) p += "  " + size(done) + " of " + size(total)
     return p

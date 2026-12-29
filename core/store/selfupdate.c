@@ -64,8 +64,10 @@ static void selfupdate_thread(void *arg)
     pl_unlock();
     job_app(job, "Homebrew");
     if (g_version && app->id && !ihu_made_for(app)) res = "That version is not made for this IHU. Nothing was changed.";
+    else if (!from && app->version_code > ST_VERSION_CODE) { notify_self(app->version); res = do_selfupdate(job, app, err, 256); notify_self(0); }
     else res = app->id ? do_selfupdate(job, app, err, 256) : g_version ? "That version is not listed any more. Refresh and try again." : "No newer version of the Store is known. Refresh and try again.";
   }
+  if (!res) { notify_settle(); background_handover(); }
   if (!res) {                                         /* the unit's app manager first; it ends this service when it takes it */
     char staged[300];
     int rc;
@@ -102,6 +104,8 @@ static void finish_thread(void *arg)
   for (i = 0; i < 90 && !(job = job_begin("selfupdate", "Homebrew")); i++) pl_sleep(1000);
   if (!job) return;
   job_phase(job, "handing over", 0);
+  notify_settle();
+  background_handover();
   pl_sleep(2500);
   data_path(staged, sizeof staged, "update\\app");    /* there while a file in use waits; else all is in place */
   rc = arbiter_install_self(staged, ST_VERSION_CODE);

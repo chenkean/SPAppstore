@@ -13,11 +13,13 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
+import urllib.request
 
 import arm_unit
 from arm_unit import HERE, Crash, Unit
 
-results, ports = [], [48800 + os.getpid() % 40 * 20]
+results, ports = [], [48900 + os.getpid() % 40 * 20]
 
 
 def check(what, ok, more=""):
@@ -71,6 +73,40 @@ def screen(ihu, folder):
     u.emit(v, "notifyImageOperationOnTile(GestureOperation)")
     u.emit(v, "notifySwitchImageOperationOnTile(bool)")
     check("IHU %s: the button for full screen asks the unit for it" % ihu, any(t.startswith("requestFullScreenView") for t in v.qt["told"]), v.qt["told"])
+    # the service's notifications, through both programs to the unit
+    def post(path):
+        got = []
+        def go():
+            try:
+                got.append(urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d%s" % (ports[0], path), data=b"", method="POST"), timeout=20).read().decode())
+            except OSError as e:
+                got.append(str(e))
+        threading.Thread(target=go, daemon=True).start()
+        u.run(20, until=lambda: got)
+        return got[0] if got else ""
+    told = v.qt["notices"]
+    post("/api/notify?what=all&on=1")
+    u.run(10, until=lambda: told)
+    n = told[-1] if told else {}
+    check("IHU %s: a notification reaches the unit, with Homebrew's icon and the numbers that worked in a car" % ihu, len(told) == 1 and n["title"] == "Notifications are on" and n["text"].startswith("Homebrew tells you") and
+          n["picture"].endswith("\\icon.png") and n["rest"] == "" and n["id"] == 1 and n["numbers"] == (8, 0, 0, 2, 0, 0, 0, 1, 15, 255), (told, u.log[-4:]))
+    post("/api/notify/duration?step=3")
+    u.run(10, until=lambda: len(told) > 1)
+    check("IHU %s: the duration that is chosen goes to the unit with the next one, under a new number" % ihu, len(told) == 2 and told[1]["numbers"][3] == 3 and told[1]["id"] == 2, told)
+    mark = u.root + "\\HDD3\\Qt\\0x000000C1\\data\\notify-step"
+    u.run(5, until=lambda: not os.path.exists(mark))
+    check("IHU %s: the safety mark is gone a moment later" % ihu, not os.path.exists(mark))
+    v.qt["told"] = []
+    post("/api/notify?what=all&on=0")
+    u.run(5, until=lambda: v.qt["told"])
+    check("IHU %s: switched off, it is taken away again" % ihu, "requestDiscardNotification 2" in v.qt["told"], v.qt["told"])
+    os.makedirs(u.root + "\\UH1")
+    open(u.root + "\\UH1\\homebrew_recovery", "w").close()
+    r = post("/api/notify?what=all&on=1")
+    u.run(3)
+    check("IHU %s: with the recovery stick in they cannot be switched on, and the unit is given nothing" % ihu, "recovery stick" in r and len(told) == 2, (r, told))
+    os.remove(u.root + "\\UH1\\homebrew_recovery")
+    os.rmdir(u.root + "\\UH1")
     for i in range(40):
         change(2 + i % 3)
     u.run(1)

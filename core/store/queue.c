@@ -14,7 +14,7 @@
 enum { WAITS, RUNS, DONE, FAILED, SKIPPED };
 static const char *const STATES[] = { "waiting", "running", "done", "failed", "skipped" };
 
-typedef struct { u32 repo, id; int state, live, update; char name[64], error[200]; } entry;
+typedef struct { u32 repo, id; int state, live, update, own; char name[64], error[200]; } entry;
 static entry g_queue[MOST];                           /* these two under the lock */
 static u32 g_n;
 
@@ -27,19 +27,26 @@ static void skip_rest(void)
 static void queue_thread(void *arg)
 {
   u32 job = (u32)(size_t)arg, i, repo, id;
+  int own;
   char err[256];
   const char *why;
   for (;;) {
     pl_lock();
     for (i = 0; i < g_n && g_queue[i].state != WAITS; i++) {}
-    if (i == g_n) { job_end(job, 0); pl_unlock(); return; }      /* with the lock held: what comes now begins a new list */
+    if (i == g_n) {
+      job_end(job, 0);                                /* with the lock held: what comes now begins a new list */
+      pl_unlock();
+      return;
+    }
     g_queue[i].state = RUNS;
-    repo = g_queue[i].repo; id = g_queue[i].id;
+    repo = g_queue[i].repo; id = g_queue[i].id; own = g_queue[i].own;
     g_st.job.live = 0;
     job_app(job, g_queue[i].name);
     pl_unlock();
     job_phase(job, "starting", 0);
-    why = install_listed(job, repo, id, err, sizeof err);
+    why = own ? background_before(id, g_queue[i].name) : 0;      /* the name does not change while it runs */
+    if (!why) why = install_listed(job, repo, id, err, sizeof err);
+    if (own) background_after(id, why);
     pl_lock();
     g_queue[i].state = why ? FAILED : DONE;
     g_queue[i].live = g_st.job.live;
@@ -60,7 +67,7 @@ static int number(const char **p, char end, u32 *out)
   return n && st_parse_u32(t, out);
 }
 
-const char *queue_add(const char *list)
+const char *queue_add(const char *list, int own)
 {
   static entry more[MOST];                            /* under the lock, too */
   const char *p = list, *why = 0;
@@ -77,6 +84,7 @@ const char *queue_add(const char *list)
     if (i == g_st.napps) { why = "That app is no longer in the repository list. Refresh and try again."; break; }
     st_copy(e->name, sizeof e->name, g_st.apps[i].name);
     e->update = store_installed(e->id) != 0;
+    e->own = own;
     for (k = 0; k < n && more[k].id != e->id; k++) {}
     if (k == n && running) for (i = 0; i < g_n; i++) if (g_queue[i].id == e->id && g_queue[i].state <= RUNS) k = MOST;      /* it is on its way already */
     if (k == n) n++;
