@@ -135,6 +135,7 @@ void repo_label(const char *url, char *out, u32 cap)
   char buf[300];
   char *user, *repo, *ref, *p;
   u32 n;
+  int root = 0;
   st_copy(out, cap, url);
   if (!st_istarts(url, "https://")) return;
   st_copy(buf, sizeof buf, url);
@@ -146,18 +147,20 @@ void repo_label(const char *url, char *out, u32 cap)
     if (*repo) {
       *repo++ = 0;
       for (q = repo; *q && *q != '/'; q++) {}
-      if (*q == '/' && st_istarts(++q, "raw/")) {
-        tail = q + 4;
+      if (*q == '/' && st_istarts(q + 1, "raw/")) {
+        *q = 0;                                  /* the repository name ends here; tail shares this buffer */
+        tail = q + 5;
         ref = (char *)"main";
         { char *r = (char *)st_find(tail, "?ref=");
           if (r) { *r = 0; ref = r + 5; } }
-        if (st_eq(tail, "spappstore.json")) tail = (char *)"";
+        root = st_eq(tail, "spappstore.json");
+        if (root) tail = (char *)"";
         else if (ends_with(tail, IDX)) tail[st_len(tail) - (sizeof IDX - 1)] = 0;
         else tail = 0;
-        if (tail) {
-          if (tail[0]) st_fmt(out, cap, "gitcode.com/%s/%s/tree/%s/%s", user, repo, ref, tail);
-          else if (st_eq(ref, "main") || st_eq(ref, "master")) st_fmt(out, cap, "gitcode.com/%s/%s", user, repo);
-          else st_fmt(out, cap, "gitcode.com/%s/%s@%s", user, repo, ref);
+        if (root || tail) {
+          if (tail && tail[0]) st_fmt(out, cap, "%s/%s/tree/%s/%s", user, repo, ref, tail);
+          else if (st_eq(ref, "main") || st_eq(ref, "master")) st_fmt(out, cap, "%s/%s", user, repo);
+          else st_fmt(out, cap, "%s/%s@%s", user, repo, ref);
           return;
         }
       }
