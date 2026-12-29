@@ -1,4 +1,4 @@
 # Repositories a build for a unit starts with: the GitHub one and the GitCode one.
 # The test build (python tools/preview.py) uses default-repos.txt, which has more.
 aaayd/SPAppstore-Repo
-https://gitcode.com/chenfenkean/SPAppstore-Repo
+chenfenkean/SPAppstore-Repo
