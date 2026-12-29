@@ -457,11 +457,17 @@ Rectangle {
     function addRepo(address, replaces) {
         notice = ""
         if (replaces >= 0 && repos[replaces] && (repos[replaces].url === address || repoText(repos[replaces]) === address)) return
-        request("POST", "/api/repo/add?url=" + encodeURIComponent(address), function (r) {
+        if (replaces >= 0) request("POST", "/api/repo/remove?index=" + replaces, function (x) {
+            request("POST", "/api/repo/add?url=" + encodeURIComponent(address), function (r) {
+                if (!r) { notice = I18n.tr("The Store service did not answer.", lang); return }
+                if (!r.ok) { keyboard.refuse(r.error); return }
+                act("/api/refresh")
+            })
+        })
+        else request("POST", "/api/repo/add?url=" + encodeURIComponent(address), function (r) {
             if (!r) { notice = I18n.tr("The Store service did not answer.", lang); return }
             if (!r.ok) { keyboard.refuse(r.error); return }
-            if (replaces >= 0) request("POST", "/api/repo/remove?index=" + replaces, function (x) { act("/api/refresh") })
-            else act("/api/refresh")
+            act("/api/refresh")
         })
     }
 
