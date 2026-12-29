@@ -1,6 +1,9 @@
 # SPAppstore
 
 > [!NOTE]
+> Switch language: [English](README.md) · [中文](README-CN.md)
+
+> [!NOTE]
 > Yes, this is almost entirely written by an LLM. Do with that what you will.
 
 An app store for Volvo SPA Sensus head units. It shows up in the car as **Homebrew**. Add community
@@ -55,7 +58,7 @@ If the car says *"a newer version is installed"*, see [Installing onto a real he
 
 ## Chinese screen
 
-The whole of Homebrew is in **Chinese** as shipped: every label, button, notice and dialog. Switch to English at any time under **Settings → Language**; the choice is remembered, and the service is told about it, so the repositories you add are read in the order below.
+The whole of Homebrew is in **Chinese** as shipped: every label, button, notice and dialog. Switch to English at any time under **Settings → Language**; the choice is remembered, and the service is told about it, so the repositories you add are read in the order below. This README is in Chinese too: [README-CN.md](README-CN.md).
 
 How it works: every string on the screen is written in English in the QML files, and wrapped in `I18n.tr("English", store.lang)`. The Chinese words live in [qml/i18n.js](qml/i18n.js): one dictionary (`ZH`) that maps each English string to its Chinese one. A string missing from the dictionary falls back to English, so nothing is ever left untranslated by accident.
 
