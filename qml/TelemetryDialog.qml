@@ -1,9 +1,10 @@
 // SPAppstore - "Help Us Help You": asked once and never again, whatever the answer is; the settings have a switch for it. The
 // info page opens it to share them again.
 // It shows the very text that is sent (core/store/telemetry.c). Nothing is sent before the user presses Share.
+// The service is told as soon as the question is there, so that it does not come again if there is never an answer. The unit
+// and the car are only read for the report when the user wants to see it, or shares it: a no needs nothing of that.
 import QtQuick 2.0
 import "Material.js" as M
-import "i18n.js" as I18n
 
 Rectangle {
     id: share
@@ -17,10 +18,11 @@ Rectangle {
     visible: false
     color: M.scrim
     property bool again: false                    // they were shared before, with another version
-    function ask() { asking = true; again = false; open = false; show() }
+    function ask() { asking = true; again = false; open = false; show(); store.request("POST", "/api/telemetry/asked", function (r) {}) }
     function askAgain() { asking = true; again = true; open = false; show() }
-    function look() { asking = false; again = false; open = true; show() }
-    function show() { flick.contentY = 0; visible = true; store.request("POST", "/api/telemetry/look", function (r) { store.poll() }) }
+    function look() { asking = false; again = false; open = true; show(); read() }
+    function show() { flick.contentY = 0; visible = true }
+    function read() { store.request("POST", "/api/telemetry/look", function (r) { store.poll() }) }
     function answer(on) {
         visible = false
         // when the state after it is there; an error is said already
@@ -29,7 +31,7 @@ Rectangle {
 
     // the report as lines that can be read; it is the same text, only spread out
     function lines(report) {
-        if (report === "") return I18n.tr("Reading...", store.lang)
+        if (report === "") return "Reading..."
         try { return JSON.stringify(JSON.parse(report), null, 2) } catch (e) { return report }
     }
 
@@ -40,7 +42,7 @@ Rectangle {
         Text {
             id: title
             x: 32 * u; y: (store.widget ? 14 : 28) * u; width: parent.width - 64 * u; wrapMode: Text.WordWrap
-            text: share.open ? I18n.tr("What is sent", store.lang) : share.again ? I18n.tr("Share car metrics again?", store.lang) : I18n.tr("Help Us Help You", store.lang); color: M.text; font.pixelSize: 34 * u
+            text: tr(share.open ? "What is sent" : share.again ? "Share car metrics again?" : "Help Us Help You"); color: M.text; font.pixelSize: 34 * u
         }
         Rectangle {                               // there is more than fits
             visible: flick.contentHeight > flick.height + 1
@@ -58,12 +60,12 @@ Rectangle {
                 objectName: "telemetryText"
                 width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; color: M.text2; font.pixelSize: (share.open ? 22 : 24) * u
                 text: share.open ? share.lines(share.t ? share.t.report : "")
-                                   + I18n.tr("\n\nThe model year is worked out in the car from the VIN. The VIN itself is never sent.\n\nWhat each line means: github.com/aaayd/SPAppstore, docs/telemetry.md", store.lang)
-                    : (share.again ? I18n.tr("You have shared them before, with another version of Homebrew. This sends them once more.", store.lang)
-                       : I18n.tr("Would you share some information about your hardware? It helps us understand which cars Homebrew runs on, and make it better.\n\n", store.lang)
-                         + I18n.tr("It is sent once, and again only if we change what we ask for. Never your VIN, your location or anything that names you.\n\n", store.lang)
-                         + I18n.tr("You can change your mind in the settings at any time.", store.lang))
-                      + (share.t && share.t.preview ? I18n.tr("\n\nThis test version sends nothing yet. You can see what it would send.", store.lang) : "")
+                                   + tr("\n\nThe model year is worked out in the car from the VIN. The VIN itself is never sent.\n\nWhat each line means: github.com/aaayd/SPAppstore, docs/telemetry.md")
+                    : tr((share.again ? "You have shared them before, with another version of Homebrew. This sends them once more."
+                       : "Would you share some information about your hardware? It helps us understand which cars Homebrew runs on, and make it better.\n\n"
+                         + "It is sent once, and again only if we change what we ask for. Never your VIN, your location or anything that names you.\n\n"
+                         + "You can change your mind in the settings at any time.")
+                      + (share.t && share.t.preview ? "\n\nThis test version sends nothing yet. You can see what it would send." : ""))
             }
         }
         Item {
@@ -74,21 +76,21 @@ Rectangle {
                 u: share.u
                 visible: share.asking
                 width: 250 * u; height: 72 * u; kind: "text"
-                label: share.open ? I18n.tr("Back", store.lang) : I18n.tr("See what is sent", store.lang)
-                onClicked: { share.open = !share.open; flick.contentY = 0 }
+                label: share.open ? "Back" : "See what is sent"
+                onClicked: { share.open = !share.open; flick.contentY = 0; if (share.open) share.read() }
             }
             StoreButton {
                 u: share.u
                 visible: share.asking
                 anchors.right: yes.left; anchors.rightMargin: 12 * u; width: 170 * u; height: 72 * u; kind: "text"
-                label: share.again ? I18n.tr("Cancel", store.lang) : I18n.tr("No thanks", store.lang)
+                label: share.again ? "Cancel" : "No thanks"
                 onClicked: share.answer(false)
             }
             StoreButton {
                 id: yes
                 u: share.u
                 anchors.right: parent.right; width: 150 * u; height: 72 * u; kind: share.asking ? "filled" : "text"
-                label: share.asking ? I18n.tr("Share", store.lang) : I18n.tr("Close", store.lang)
+                label: share.asking ? "Share" : "Close"
                 onClicked: { if (share.asking) share.answer(true); else share.visible = false }
             }
         }

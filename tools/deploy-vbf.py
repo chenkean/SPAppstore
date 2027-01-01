@@ -324,7 +324,7 @@ def cmd_pack(o):
     modules = [("HDD3\\deploytemp\\", app), ("SD\\deploytemp\\", icons)]
     if o.update:
         del modules[1]                                     # the service puts its own icons into place
-    fname = "%s_v%s%s%s.vbf" % (tag, o.app_version, "_zh" if o.zh else "", "_update" if o.update else "")
+    fname = "%s_v%s%s.vbf" % (tag, o.app_version, "_update" if o.update else "")
     vbf = build(modules, o.part, o.sw_version, desc_b=o.desc_b, desc_v=o.desc_v)
     write_checked(o, fname, vbf, modules)
 
@@ -374,7 +374,6 @@ def main():
     p.add_argument("--update", action="store_true", help="for a unit that has Homebrew: its service puts the files into place at its next start")
     p.add_argument("--usb-pack", action="store_true", help="the container of madboydwg's vbf-usb-pack (DATA, part 32218469) instead")
     p.add_argument("--rescue", action="store_true", help="the files of the folder and nothing else, the manifest first")
-    p.add_argument("--zh", action="store_true", help="a build with the Chinese screen: \"_zh\" in the file name")
     p.add_argument("--desc-b", default="CDDB_17_13_300"); p.add_argument("--desc-v", default="050806110F00")
     p = sub.add_parser("info"); p.add_argument("vbf")
     p = sub.add_parser("unpack"); p.add_argument("vbf"); p.add_argument("out")

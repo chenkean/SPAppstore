@@ -2,10 +2,8 @@
 // counts: a small target is hard to hit in a car.
 import QtQuick 2.0
 import "Material.js" as M
-import "i18n.js" as I18n
 
 Item {
-    property string lang: "en"
     id: row
     property real u: 1
     property string title: ""
@@ -27,8 +25,8 @@ Item {
     Column {
         id: words
         x: (row.sub ? 56 : 24) * u; width: parent.width - x - 200 * u; spacing: 4 * u; anchors.verticalCenter: parent.verticalCenter
-        Text { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: row.title; color: row.active ? M.text : M.text3; font.pixelSize: (row.sub ? 24 : 26) * u }
-        Text { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: row.about; color: M.text2; font.pixelSize: 21 * u }
+        Text { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: tr(row.title); color: row.active ? M.text : M.text3; font.pixelSize: (row.sub ? 24 : 26) * u }
+        Text { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: tr(row.about); color: M.text2; font.pixelSize: 21 * u }
     }
     StoreButton {
         u: row.u

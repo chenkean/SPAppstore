@@ -62,7 +62,11 @@ def run(certs):
     # --- the stand-in unit ------------------------------------------------------------
     os.makedirs(os.path.join(root, STORE_APP))
     shutil.copy(os.path.join(certs, "good-ca.pem"), os.path.join(root, STORE_APP, "cacert.pem"))
+    shutil.copytree(os.path.join(APP, "qml", "lang"), os.path.join(root, STORE_APP, "qml", "lang"))  # for the language switch below
     open(os.path.join(root, STORE_APP, "default-repos.txt"), "w").write("# shipped with the Store\n\n  someuser/defaults  \n#off someuser/extra\nnot an address\n")
+    data_dir = os.path.join(root, "HDD3", "Qt", "0x000000C1", "data")
+    os.makedirs(data_dir, exist_ok=True)
+    open(os.path.join(data_dir, "language"), "w").write("en")   # start in English: user/repo is read on GitHub
     factory = os.path.join(root, "HDD3", "Qt", "0x00000014", "app")
     os.makedirs(factory)
     open(os.path.join(factory, "Factory.exe"), "wb").write(b"factory app, must never change")
@@ -95,6 +99,7 @@ def run(certs):
         check("plain http repository refused", not r["ok"], r)
         r = add_repo("ftp://x/y")
         check("non-web address refused", not r["ok"], r)
+        api("/api/language?id=en", post=True)            # GitHub addresses: user/repo is read on GitHub
         r = add_repo("someuser/some-repo")
         s = api("/api/state")
         check("user/repo expands to GitHub raw address", r["ok"] and s["repos"][0]["url"] ==
@@ -112,12 +117,6 @@ def run(certs):
                 ("https://www.github.com/someuser/some-repo/tree/dev/car/apps", raw + "someuser/some-repo/dev/car/apps/spappstore.json",
                  "github.com/someuser/some-repo/tree/dev/car/apps"),
                 ("https://github.com/someuser/some-repo/blob/dev/spappstore.json", raw + "someuser/some-repo/dev/spappstore.json", "someuser/some-repo@dev"),
-                ("gitcode.com/someuser/some-repo", "https://gitcode.com/api/v5/repos/someuser/some-repo/raw/spappstore.json?ref=main", "gitcode.com/someuser/some-repo"),
-                ("https://gitcode.com/someuser/some-repo.git", "https://gitcode.com/api/v5/repos/someuser/some-repo/raw/spappstore.json?ref=main", "gitcode.com/someuser/some-repo"),
-                ("gitcode.com/someuser/some-repo@dev", "https://gitcode.com/api/v5/repos/someuser/some-repo/raw/spappstore.json?ref=dev", "gitcode.com/someuser/some-repo@dev"),
-                ("https://gitcode.com/someuser/some-repo/tree/dev/car/apps", "https://gitcode.com/api/v5/repos/someuser/some-repo/raw/car/apps/spappstore.json?ref=dev",
-                 "gitcode.com/someuser/some-repo/tree/dev/car/apps"),
-                ("https://gitcode.com/someuser/some-repo/blob/dev/spappstore.json", "https://gitcode.com/api/v5/repos/someuser/some-repo/raw/spappstore.json?ref=dev", "gitcode.com/someuser/some-repo@dev"),
                 ("example.org/apps", "https://example.org/apps", "example.org/apps"),
                 ("someuser.github.io/apps/spappstore.json", "https://someuser.github.io/apps/spappstore.json", "someuser.github.io/apps"),
                 ("HTTPS://Example.org/x.json", "HTTPS://Example.org/x.json", "Example.org/x.json")):
@@ -134,6 +133,25 @@ def run(certs):
             r = add_repo(typed)
             check("address %s refused" % typed, not r["ok"] and not api("/api/state")["repos"] and
                   not repo_tool.url_allowed(repo_tool.expand_address(typed)), r)
+
+        # --- the Chinese screen reads a bare user/repo on GitCode, explicit addresses anyway ---
+        api("/api/language?id=zh-CN", post=True)        # Chinese screen: user/repo is read on GitCode first
+        api_gc = "https://gitcode.com/api/v5/repos/"
+        for typed, want, shown in (
+                ("someuser/some-repo", api_gc + "someuser/some-repo/raw/spappstore.json?ref=main", "someuser/some-repo"),
+                ("gitcode.com/someuser/some-repo", api_gc + "someuser/some-repo/raw/spappstore.json?ref=main", "someuser/some-repo"),
+                ("https://gitcode.com/someuser/some-repo.git", api_gc + "someuser/some-repo/raw/spappstore.json?ref=main", "someuser/some-repo"),
+                ("gitcode.com/someuser/some-repo@dev", api_gc + "someuser/some-repo/raw/spappstore.json?ref=dev", "someuser/some-repo@dev"),
+                ("https://gitcode.com/someuser/some-repo/tree/dev/car/apps", api_gc + "someuser/some-repo/raw/car/apps/spappstore.json?ref=dev",
+                 "someuser/some-repo/tree/dev/car/apps"),
+                ("https://gitcode.com/someuser/some-repo/blob/dev/spappstore.json", api_gc + "someuser/some-repo/raw/spappstore.json?ref=dev", "someuser/some-repo@dev")):
+            r = add_repo(typed)
+            got = [x["url"] for x in api("/api/state")["repos"]]
+            label = [x["label"] for x in api("/api/state")["repos"]]
+            check("address %s on GitCode" % typed, r["ok"] and got == [want], (got or r, want))
+            check("  shown as %s" % shown, label == [shown], label)
+            api("/api/repo/remove?index=0", post=True)
+        api("/api/language?id=en", post=True)            # back to English for the rest
 
         # --- an address that is not quite the index: the Store finds it and keeps what worked ---
         for sub in ("folder", os.path.join("branchy", "master")):
@@ -284,6 +302,16 @@ def run(certs):
         kept = os.path.isfile(os.path.join(root, os.path.dirname(STORE_APP), "data", "details")) or any("details" in f for _, _, f in os.walk(root))
         api("/api/details?on=0", post=True)
         check("details: kept for the next start until it is off again", kept and state()["details"] is False and not any("details" in f for _, _, f in os.walk(root)))
+
+        # --- how the screen lists the apps ---------------------------------------------------
+        check("view: a list as shipped", state()["view"] == "list", state()["view"])
+        r = api("/api/view?as=pictures", post=True)
+        kept = [os.path.join(d, "view") for d, _, f in os.walk(root) if "view" in f]
+        check("view: the choice is told, and kept for the next start", r["ok"] and state()["view"] == "pictures" and len(kept) == 1 and open(kept[0]).read() == "pictures", (r, kept))
+        r = api("/api/view?as=nonsense", post=True)
+        check("view: one that there is not is refused, and changes nothing", not r["ok"] and "no such view" in r["error"] and state()["view"] == "pictures", r)
+        api("/api/view?as=list", post=True)
+        check("view: and back", state()["view"] == "list")
 
         # --- uninstall --------------------------------------------------------------------
         r = api("/api/uninstall?id=0x00000014", post=True)

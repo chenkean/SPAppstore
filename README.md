@@ -43,8 +43,9 @@ To find apps, open **Repositories** and press **Discover**: it lists public repo
 **Add repositories automatically**, on the same tab and in the settings, adds everything Discover finds, whenever Homebrew is opened. It is off
 as shipped, and installs nothing. A repository you remove is not added again.
 
-On the **Apps** tab, tap every app you want: they are downloaded and installed one after the other, and each shows how far it is.
-When two or more apps have a newer version, **Update all** on the **Apps** and **Installed** tabs updates them one after the other. You can
+On the **Apps** tab, tap the button of every app you want: they are downloaded and installed one after the other, and each shows how far it is. A tap on the app itself opens its page: what is new, and what its author
+wrote and shows about it.
+When two or more apps have a newer version, **Update all** in the **Apps** section updates them one after the other. You can
 go on using Homebrew meanwhile.
 
 **Update in the background** in the settings does that by itself when the car starts, for Homebrew too. It is off as shipped, begins with a
@@ -56,28 +57,45 @@ stop that. [How it works](docs/technical.md#repositories)
 
 If the car says *"a newer version is installed"*, see [Installing onto a real head unit](docs/car-install.md).
 
-## Chinese screen
+## Languages
 
-The whole of Homebrew is in **Chinese** as shipped: every label, button, notice and dialog. Switch to English at any time under **Settings → Language**; the choice is remembered, and the service is told about it, so the repositories you add are read in the order below. This README is in Chinese too: [README-CN.md](README-CN.md).
+Homebrew ships in **Chinese**: every label, button, hint and dialog. With no choice made, the screen tries the unit's
+language first and falls back to Chinese when none matches, so a Chinese unit always starts in Chinese. Change it any
+time in **Settings → Language** to English or Polish; the choice is remembered, and the service follows it, so the
+repositories you add are read in the order below.
 
-How it works: every string on the screen is written in English in the QML files, and wrapped in `I18n.tr("English", store.lang)`. The Chinese words live in [qml/i18n.js](qml/i18n.js): one dictionary (`ZH`) that maps each English string to its Chinese one. A string missing from the dictionary falls back to English, so nothing is ever left untranslated by accident.
-
-To improve the Chinese, or to add another language, edit that dictionary: the key is the English string exactly as it appears in the QML, the value is what the screen says. Run `python tools/preview.py` to see the screen without a car.
+Each string is written in English in the QML and drawn through `tr()`. Every language is a dictionary file such as
+[qml/lang/zh-CN.json](qml/lang/zh-CN.json): the English text is the key, what appears on screen is the value. A string
+missing from a dictionary falls back to English. Run `python tools/translations.py` to check the files, and see
+[Translating Homebrew](docs/translating.md) to add or improve one. App names, what their authors wrote, notifications
+and logs stay as they are.
 
 ## GitCode repositories
 
-Homebrew reads repositories on **GitCode** as well as on GitHub, so a repository does not have to be on GitHub to be added.
+Homebrew reads repositories on **GitCode** as well as GitHub; a repository need not be on GitHub to be added.
 
-Which host is tried first follows the language of the screen:
+Which host is tried first depends on the screen's language:
 
-| Screen language | `user/repo` is read from | then |
+| Screen language | `user/repo` is read first on | then |
 |---|---|---|
-| Chinese (default) | GitCode | GitHub |
+| Chinese (as shipped) | GitCode | GitHub |
 | English | GitHub | GitCode |
 
-When the first host has no index there, or cannot be reached at all, the same repository is tried on the other host, and the address Homebrew keeps becomes the one that worked. A GitCode address is read through its API v5 `raw` endpoint, which serves packages too.
+When there is no index on the first host, or it cannot be reached at all, the same repository on the other host is
+tried, and the address Homebrew keeps becomes the one that worked. GitCode addresses are read through its API v5 `raw`
+endpoint, which serves packages too. Other forms work on both hosts: `gitcode.com/user/repo`, `user/repo@branch`,
+`gitcode.com/user/repo/tree/branch/folder`, and full `https://` addresses. See [Making repositories](docs/repositories.md).
 
-Every other address form works on both hosts: `gitcode.com/user/repo`, `user/repo@branch`, `gitcode.com/user/repo/tree/branch/folder`, and full `https://` addresses. [Making and adding repositories](docs/repositories.md) lists them all.
+## Proxy acceleration
+
+**Settings → Proxy acceleration** decides whether GitHub is reached through the third-party service
+[gh-proxy.com](https://gh-proxy.com).
+
+- It is **on by default**; nothing needs setting on first use. Only **GitHub** addresses go through it — packages,
+  icons, pages and indexes alike. GitCode and other sites are always direct.
+- If a request through the proxy fails, the direct address is tried again.
+- **Privacy note**: while it is on, the third-party service gh-proxy.com can see which GitHub addresses you request.
+  If you would rather it could not, switch it off in Settings; then every address is direct.
 
 ## Build it yourself
 
@@ -107,12 +125,12 @@ has the rules and a C file that does it for you.
 ## More information
 
 * [Making and adding repositories](docs/repositories.md)
-* [The Chinese dictionary](qml/i18n.js): how the screen is translated, and how to add words to it
 * [Get your app listed by default](https://github.com/aaayd/SPAppstore-Repo#add-your-app): make a pull request to SPAppstore-Repo
 * [Where apps write their logs](docs/logging.md): for everyone who makes an app
 * [Updating the app](docs/updating.md)
 * [Updates in the background](docs/background.md)
 * [What Homebrew shares, if you say yes](docs/telemetry.md): the full list, and what is never sent
+* [Translating Homebrew](docs/translating.md), or adding a language of your own
 * [Automatic builds and releases](docs/releasing.md)
 * [Technical notes](docs/technical.md): how it works, what is tested and what is still open
 

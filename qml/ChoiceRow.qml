@@ -1,7 +1,6 @@
 // SPAppstore - one line of a list from which one is chosen (BranchDialog, VersionDialog): a round mark, what it is, and a note.
 import QtQuick 2.0
 import "Material.js" as M
-import "i18n.js" as I18n
 
 Item {
     id: row
@@ -27,6 +26,6 @@ Item {
     Text { x: 72 * u; y: 50 * u; visible: row.about !== ""; width: parent.width - 90 * u - (hint.text !== "" ? hint.width + 16 * u : 0); elide: Text.ElideRight
            textFormat: Text.PlainText; text: row.about; color: row.active ? M.text2 : M.text3; font.pixelSize: 21 * u }
     Text { id: hint; anchors.right: parent.right; anchors.rightMargin: 18 * u; anchors.verticalCenter: parent.verticalCenter
-           textFormat: Text.PlainText; text: row.note; color: row.active ? M.text2 : M.text3; font.pixelSize: 21 * u }
+           textFormat: Text.PlainText; text: tr(row.note); color: row.active ? M.text2 : M.text3; font.pixelSize: 21 * u }
     MouseArea { id: touch; anchors.fill: parent; enabled: row.active; onClicked: row.clicked() }
 }

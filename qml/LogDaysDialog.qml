@@ -1,7 +1,6 @@
 // SPAppstore - after how many days the logs in the folder that all homebrew apps share are deleted.
 import QtQuick 2.0
 import "Material.js" as M
-import "i18n.js" as I18n
 
 Rectangle {
     id: keep
@@ -20,9 +19,9 @@ Rectangle {
         height: Math.min(parent.height - 24 * u, 208 * u + about.height + list.contentHeight)
         radius: 28 * u; color: M.dialog
         MouseArea { anchors.fill: parent }        // a touch on the box does not close it
-        Text { id: title; x: 28 * u; y: 24 * u; text: I18n.tr("Delete old logs", store.lang); color: M.text; font.pixelSize: 34 * u }
+        Text { id: title; x: 28 * u; y: 24 * u; text: tr("Delete old logs"); color: M.text; font.pixelSize: 34 * u }
         Text { id: about; anchors.top: title.bottom; anchors.topMargin: 8 * u; x: 28 * u; width: parent.width - 56 * u; wrapMode: Text.WordWrap; color: M.text2; font.pixelSize: 23 * u
-               text: I18n.tr("Logs of homebrew apps that are older than this are deleted now, and then every day. Copies on a USB stick stay.", store.lang) }
+               text: tr("Logs of homebrew apps that are older than this are deleted now, and then every day. Copies on a USB stick stay.") }
         ListView {
             id: list
             anchors.top: about.bottom; anchors.topMargin: 16 * u; anchors.bottom: close.top; anchors.bottomMargin: 16 * u
@@ -31,7 +30,7 @@ Rectangle {
             delegate: ChoiceRow {
                 u: keep.u
                 width: list.width; current: modelData === keep.days
-                name: modelData === 0 ? I18n.tr("Never", store.lang) : I18n.tr("After ", store.lang) + store.count(modelData, I18n.tr("day", store.lang))
+                name: tr(modelData === 0 ? "Never" : "After " + store.count(modelData, "day"))
                 onClicked: { keep.visible = false; if (!current) store.act("/api/logs/keep?days=" + modelData) }
             }
         }
@@ -40,7 +39,7 @@ Rectangle {
             u: keep.u
             anchors.bottom: parent.bottom; anchors.bottomMargin: 24 * u; anchors.right: parent.right; anchors.rightMargin: 28 * u
             width: 180 * u; height: 72 * u; kind: "text"
-            label: I18n.tr("Cancel", store.lang)
+            label: "Cancel"
             onClicked: keep.visible = false
         }
     }

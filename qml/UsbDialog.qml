@@ -2,7 +2,6 @@
 // The service reads the stick (core/store/usb.c). While none is found this looks again every few seconds.
 import QtQuick 2.0
 import "Material.js" as M
-import "i18n.js" as I18n
 
 Rectangle {
     id: dialog
@@ -35,12 +34,12 @@ Rectangle {
             onTriggered: if (!dialog.usb.looking) store.act("/api/usb/look") }
 
     function about(f) {
-        return f.state === "folder" ? I18n.tr("Folder", store.lang) : f.state === "bad" ? f.problem
-             : !f.supported ? I18n.tr("Your IHU is not supported for this application", store.lang)
-             : f.state === "foreign" ? I18n.tr("Already on the unit, not installed by Homebrew, which leaves it alone.", store.lang)
-             : f.state === "conflict" ? I18n.tr("Conflicts with ", store.lang) + f.conflict + I18n.tr(", which is installed: both have the same ID.", store.lang)
-             : f.state === "update" || f.state === "older" ? I18n.tr("Version ", store.lang) + f.installedVersion + I18n.tr(" is installed.", store.lang)
-             : f.state === "installed" ? I18n.tr("This version is installed.", store.lang) : I18n.tr("Not installed yet.", store.lang)
+        return f.state === "folder" ? "Folder" : f.state === "bad" ? f.problem
+             : !f.supported ? "Your IHU is not supported for this application"
+             : f.state === "foreign" ? "Already on the unit, not installed by Homebrew, which leaves it alone."
+             : f.state === "conflict" ? "Conflicts with " + f.conflict + ", which is installed: both have the same ID."
+             : f.state === "update" || f.state === "older" ? "Version " + f.installedVersion + " is installed."
+             : f.state === "installed" ? "This version is installed." : "Not installed yet."
     }
 
     MouseArea { anchors.fill: parent; onClicked: dialog.visible = false }
@@ -50,7 +49,7 @@ Rectangle {
         radius: 28 * u; color: M.dialog
         MouseArea { anchors.fill: parent }        // a touch on the box does not close it
         Text { id: title; x: 28 * u; y: 32 * u; width: parent.width - 420 * u; elide: Text.ElideRight
-               text: I18n.tr("Install from USB", store.lang); color: M.text; font.pixelSize: 34 * u }
+               text: tr("Install from USB"); color: M.text; font.pixelSize: 34 * u }
         Text { objectName: "usbDir"; visible: dialog.dir !== ""; anchors.top: title.bottom; anchors.topMargin: 2 * u; x: 28 * u; width: parent.width - 56 * u; elide: Text.ElideLeft
                text: dialog.dir.split("\\").join(" / "); color: M.primary; font.pixelSize: 22 * u }
         Row {
@@ -59,21 +58,21 @@ Rectangle {
                 u: dialog.u
                 visible: dialog.dir !== ""
                 width: 120 * u; height: 72 * u; kind: "tonal"
-                label: I18n.tr("Back", store.lang)
+                label: "Back"
                 active: store.online && !dialog.usb.looking
                 onClicked: dialog.look("?up=1")
             }
             StoreButton {
                 u: dialog.u
                 width: 72 * u; height: 72 * u; kind: "tonal"
-                label: I18n.tr("Look again", store.lang); icon: "icon-refresh.png"
+                label: "Look again"; icon: "icon-refresh.png"
                 active: store.online && !dialog.usb.looking
                 onClicked: { dialog.fresh = false; dialog.look() }
             }
             StoreButton {
                 u: dialog.u
                 width: 150 * u; height: 72 * u; kind: "text"
-                label: I18n.tr("Close", store.lang)
+                label: "Close"
                 onClicked: dialog.visible = false
             }
         }
@@ -81,10 +80,10 @@ Rectangle {
             objectName: "usbSaid"
             anchors.top: title.bottom; anchors.topMargin: 44 * u; x: 28 * u; width: parent.width - 56 * u; wrapMode: Text.WordWrap
             visible: !dialog.fresh || dialog.files.length === 0; color: M.text2; font.pixelSize: 26 * u
-            text: !dialog.fresh ? I18n.tr("Reading the USB stick...", store.lang)
-                  : dialog.dir !== "" ? I18n.tr("There are no .vbf files and no folders in here.", store.lang)
-                  : !dialog.usb.stick ? I18n.tr("No USB stick found. Plug one in: its .vbf files and folders are listed here after a few seconds.", store.lang)
-                                      : I18n.tr("There are no .vbf files on the USB stick, and no folders.", store.lang)
+            text: tr(!dialog.fresh ? "Reading the USB stick..."
+                  : dialog.dir !== "" ? "There are no .vbf files and no folders in here."
+                  : !dialog.usb.stick ? "No USB stick found. Plug one in: its .vbf files and folders are listed here after a few seconds."
+                                      : "There are no .vbf files on the USB stick, and no folders.")
         }
         ListView {
             id: list
@@ -108,24 +107,24 @@ Rectangle {
                 Text { x: 102 * u; y: (row.folder ? 34 : 12) * u; width: parent.width - 306 * u; elide: Text.ElideRight
                        text: modelData.name; color: row.usable ? M.text : M.text3; font.pixelSize: 29 * u }
                 Text { visible: !row.folder; x: 102 * u; y: 52 * u; width: parent.width - 306 * u; elide: Text.ElideMiddle
-                       text: (modelData.version !== "" ? modelData.version + I18n.tr("  |  ", store.lang) : "") + store.sizeText(modelData.size) + (modelData.name !== modelData.file ? I18n.tr("  |  ", store.lang) + modelData.file : "")
+                       text: (modelData.version !== "" ? modelData.version + "  |  " : "") + store.sizeText(modelData.size) + (modelData.name !== modelData.file ? "  |  " + modelData.file : "")
                        color: row.usable ? M.text2 : "#6b6e6d"; font.pixelSize: 20 * u }
                 Text { visible: !row.folder; x: 102 * u; y: 82 * u; width: parent.width - 306 * u; height: 70 * u; wrapMode: Text.WordWrap
                        maximumLineCount: 2; elide: Text.ElideRight
-                       text: dialog.about(modelData); color: modelData.state === "bad" ? M.danger : M.text2; font.pixelSize: 21 * u }
+                       text: tr(dialog.about(modelData)); color: modelData.state === "bad" ? M.danger : M.text2; font.pixelSize: 21 * u }
                 StoreButton {
                     u: dialog.u
                     anchors.right: parent.right; anchors.rightMargin: 16 * u; anchors.verticalCenter: parent.verticalCenter
                     width: 176 * u; height: 72 * u; textSize: 24
                     kind: modelData.state === "update" ? "good" : modelData.state === "available" || modelData.state === "conflict" ? "filled" : "tonal"
-                    label: row.folder ? I18n.tr("Open", store.lang) : !row.usable ? I18n.tr("Not usable", store.lang) : modelData.state === "update" ? I18n.tr("Update", store.lang) : modelData.state === "older" ? I18n.tr("Go back", store.lang)
-                           : modelData.state === "installed" ? (modelData.self ? I18n.tr("Installed", store.lang) : I18n.tr("Reinstall", store.lang)) : I18n.tr("Install", store.lang)
+                    label: row.folder ? "Open" : !row.usable ? "Not usable" : modelData.state === "update" ? "Update" : modelData.state === "older" ? "Go back"
+                           : modelData.state === "installed" ? (modelData.self ? "Installed" : "Reinstall") : "Install"
                     active: row.folder ? !dialog.usb.looking : row.usable && store.canRemove && !(modelData.self && modelData.state === "installed")
                     onClicked: { if (row.folder) dialog.enter(modelData); else store.installUsb(modelData) }
                 }
             }
             footer: Text { width: list.width; height: dialog.usb.more > 0 ? 60 * u : 0; visible: dialog.usb.more > 0; verticalAlignment: Text.AlignVCenter
-                           text: I18n.tr("and ", store.lang) + dialog.usb.more + I18n.tr(" more, which are not shown", store.lang); color: M.text2; font.pixelSize: 21 * u }
+                           text: tr("and " + dialog.usb.more + " more, which are not shown"); color: M.text2; font.pixelSize: 21 * u }
         }
     }
 }

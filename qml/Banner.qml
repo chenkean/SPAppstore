@@ -2,7 +2,6 @@
 // touches there, so there is nothing to press. The text stands at the bottom, clear of what the unit draws on top.
 import QtQuick 2.0
 import "Material.js" as M
-import "i18n.js" as I18n
 
 Rectangle {
     id: banner
@@ -21,9 +20,9 @@ Rectangle {
         Text { objectName: "bannerTitle"; text: "Homebrew"; color: M.text; font.pixelSize: 44; font.bold: true }
         Text {
             width: parent.width; elide: Text.ElideRight; color: M.text2; font.pixelSize: 22
-            text: !store.online ? I18n.tr("Starting...", store.lang)
-                  : store.installed.length + I18n.tr(" installed, ", store.lang) + store.offers.length + I18n.tr(" available", store.lang)
-                    + (banner.updates > 0 ? ", " + banner.updates + (banner.updates === 1 ? I18n.tr(" update", store.lang) : I18n.tr(" updates", store.lang)) : "")
+            text: store.tr(!store.online ? "Starting..."
+                  : store.installed.length + " installed, " + store.offers.length + " available"
+                    + (banner.updates > 0 ? ", " + banner.updates + (banner.updates === 1 ? " update" : " updates") : ""))
         }
     }
 }

@@ -1,7 +1,6 @@
 // SPAppstore - something that can be chosen, small enough to stand in a line of text: a branch, or where an app comes from.
 import QtQuick 2.0
 import "Material.js" as M
-import "i18n.js" as I18n
 
 Rectangle {
     id: chip

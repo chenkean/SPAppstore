@@ -159,8 +159,8 @@ int branch_next(const char **p, char *out, u32 cap)
   return 1;
 }
 
-/* the branch an address is on; "" when it is not on GitHub or GitCode. A branch may have slashes in its
- * name, and a folder may follow it: the longest known branch that fits is the one. */
+/* the branch an address is on; "" when it is not on GitHub or GitCode. A branch may have slashes in its name, and a
+ * folder may follow it: the longest known branch that fits is the one. */
 void branch_of(const st_repo *repo, char *out, u32 cap)
 {
   char name[BRANCH_NAME_MAX + 4];

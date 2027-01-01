@@ -1,7 +1,6 @@
 // SPAppstore - the branches of a repository, to choose the one to look at; or the betas of Homebrew itself.
 import QtQuick 2.0
 import "Material.js" as M
-import "i18n.js" as I18n
 
 Rectangle {
     id: branches
@@ -21,9 +20,9 @@ Rectangle {
         radius: 28 * u; color: M.dialog
         MouseArea { anchors.fill: parent }        // a touch on the box does not close it
         Text { id: title; x: 28 * u; y: 24 * u; width: parent.width - 56 * u; elide: Text.ElideRight
-               text: branches.own ? I18n.tr("Updates from", store.lang) : I18n.tr("Choose a branch", store.lang); color: M.text; font.pixelSize: 34 * u }
+               text: tr(branches.own ? "Updates from" : "Choose a branch"); color: M.text; font.pixelSize: 34 * u }
         Text { id: about; anchors.top: title.bottom; anchors.topMargin: 6 * u; x: 28 * u; width: parent.width - 56 * u; wrapMode: branches.own ? Text.WordWrap : Text.NoWrap; elide: branches.own ? Text.ElideNone : Text.ElideMiddle
-               text: branches.repo.name ? branches.repo.name : ""; color: M.text2; font.pixelSize: 22 * u }
+               text: !branches.repo.name ? "" : branches.own ? tr(branches.repo.name) : branches.repo.name; color: M.text2; font.pixelSize: 22 * u }
         ListView {
             id: list
             anchors.top: about.bottom; anchors.topMargin: 16 * u; anchors.bottom: close.top; anchors.bottomMargin: 16 * u
@@ -32,7 +31,7 @@ Rectangle {
             delegate: ChoiceRow {
                 u: branches.u
                 width: list.width; current: modelData === branches.repo.branch
-                name: modelData === "" ? I18n.tr("Releases", store.lang) : modelData
+                name: modelData === "" ? tr("Releases") : modelData
                 note: branches.own ? (modelData === "" ? "" : "beta") : modelData === branches.repo.defaultBranch ? "default" : ""
                 onClicked: { branches.visible = false; if (branches.own) store.pickChannel(modelData); else if (!current) store.pickBranch(branches.repo.index, modelData) }
             }
@@ -42,7 +41,7 @@ Rectangle {
             u: branches.u
             anchors.bottom: parent.bottom; anchors.bottomMargin: 24 * u; anchors.right: parent.right; anchors.rightMargin: 28 * u
             width: 180 * u; height: 72 * u; kind: "text"
-            label: I18n.tr("Cancel", store.lang)
+            label: "Cancel"
             onClicked: branches.visible = false
         }
     }

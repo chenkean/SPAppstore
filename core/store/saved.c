@@ -195,7 +195,7 @@ static void load_installed(void)
 
 /* The icons have an install file of their own, which may not have been applied:
  * the Store puts its own two launcher icons into place, when missing or changed. */
-static void own_icons(void)
+void own_icons(void)
 {
   static const char *const ICON[2][2] = { { "app_pane.png", "APPICON" }, { "icon.png", "OTAICON" } };
   char path[300], src[300], now[65], own[65];
@@ -225,15 +225,17 @@ static void name_back(const char *name)
 
 void store_init(void)
 {
-  static const char *const KEEP[] = { "repos.txt", "installed.json", "auto-repos.txt", "telemetry", "telemetry-sent", "telemetry-format", "notify-off" };
+  static const char *const KEEP[] = { "repos.txt", "installed.json", "auto-repos.txt", "telemetry", "telemetry-sent", "telemetry-format", "notify-off", "language", "proxy-off" };
   char tmp[300];
   u32 i;
   pl_mkdirs(g_st.data_dir);
-  g_st.lang = 1;                                    /* the screen is in Chinese by default: user/repo is read on GitCode first */
   data_path(tmp, sizeof tmp, "tmp");
-  pl_rmtree(tmp);                                     /* leftovers of an interrupted job */
+  if (!install_back()) pl_rmtree(tmp);                /* leftovers of an interrupted job */
   pl_mkdirs(tmp);
   for (i = 0; i < sizeof KEEP / sizeof KEEP[0]; i++) name_back(KEEP[i]);
+  g_st.lang = 1;                                    /* Chinese as shipped: user/repo is read on GitCode first */
+  language_load();                                  /* reads the chosen language and sets g_st.lang, before any address is expanded */
+  proxy_load();                                     /* GitHub proxy switch, before any request goes out */
   load_repos();
   load_installed();
   load_update_source();
@@ -251,6 +253,7 @@ void store_init(void)
   telemetry_load();
   if (g_st.updated) notify_updated_self();
   own_icons();
+  leave_load();
   trial_load();
   pl_log("store ready: %u repositories, %u apps installed by the Store", g_st.nrepos, g_st.ninst);
 }

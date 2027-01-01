@@ -28,7 +28,6 @@ Item {
     }
     Store {
         id: app
-        objectName: "storeRoot"
         x: plane.safeX; y: plane.safeY + plane.banner
         width: plane.safeWidth > 0 ? plane.safeWidth : plane.width
         height: plane.safeHeight > 0 ? plane.safeHeight - plane.banner : plane.height

@@ -21,6 +21,9 @@ static u16 g_test_web;
 void http_allow_plain(int on) { g_allow_plain = on; }
 void http_test_web(u16 port) { g_test_web = port; }
 
+static int g_proxy;                                   /* GitHub addresses are fetched through gh-proxy.com */
+void http_proxy(int on) { g_proxy = !!on; }
+
 /* ---- connection ---------------------------------------------------------------- */
 
 static int (*g_stopped)(void);
@@ -28,7 +31,9 @@ static struct { char host[128], err[160]; u16 port; } g_dead[18];      /* server
 static u32 g_ndead;
 
 void http_background(int (*stopped)(void)) { g_stopped = stopped; g_ndead = 0; pl_net_stop(stopped); }
-int http_stopped(void) { return g_stopped && g_stopped(); }
+static int (*g_cancelled)(void);
+void http_cancel(int (*cancelled)(void)) { g_cancelled = cancelled; pl_net_stop(cancelled ? cancelled : g_stopped); }
+int http_stopped(void) { return (g_stopped && g_stopped()) || (g_cancelled && g_cancelled()); }
 
 #define IO_TIMEOUT (g_stopped ? 12000u : 30000u)
 #define CONNECT_TIMEOUT (g_stopped ? 5000u : 20000u)
@@ -195,6 +200,31 @@ int http_url_ok(const char *url)
   url_t u;
   if (!url_parse(url, &u)) return 0;
   return u.tls || (g_allow_plain && is_local(u.host));
+}
+
+/* ---- GitHub proxy acceleration -------------------------------------------------------
+ * Only GitHub hosts go through gh-proxy.com; packages, icons, pages and indexes alike, so
+ * the rewritten address is decided here, once, before a request is made. Other hosts, and
+ * addresses that already use the proxy, are left alone. */
+static int host_ends(const char *host, const char *suffix)
+{
+  u32 a = st_len(host), b = st_len(suffix);
+  return a >= b && st_ieq(host + a - b, suffix);
+}
+
+#define PROXY_HOST "gh-proxy.com"
+
+static int proxy_rewrite(const char *url, char *out, u32 cap)
+{
+  url_t u;
+  static const char PRE[] = "https://" PROXY_HOST "/";
+  if (!g_proxy) return 0;
+  if (!url_parse(url, &u) || !u.tls) return 0;         /* https only */
+  if (st_ieq(u.host, PROXY_HOST) || host_ends(u.host, "." PROXY_HOST)) return 0;   /* already proxied */
+  if (!(host_ends(u.host, "github.com") || host_ends(u.host, "githubusercontent.com"))) return 0;
+  if (sizeof PRE - 1 + st_len(url) + 1 > cap) return 0; /* too long for the buffer */
+  st_fmt(out, cap, "%s%s", PRE, url);
+  return 1;
 }
 
 /* resolves a link found at "base": absolute, host-relative ("/x") or relative */
@@ -415,9 +445,11 @@ static int one_request(const url_t *u, st_sink *sink, char *location, u32 loccap
   return exchange(u, sink, location, loccap, 0, &again, err, errcap);
 }
 
-typedef struct { char cur[URL_CAP], loc[URL_CAP], next[URL_CAP]; url_t u; } get_t;      /* too much for a stack on the unit */
+typedef struct { char cur[URL_CAP], loc[URL_CAP], next[URL_CAP], proxy[URL_CAP]; url_t u; } get_t;      /* too much for a stack on the unit */
 
-static int get(get_t *g, const char *url, st_sink *sink, char *err, u32 errcap)
+/* rewrite: wrap a GitHub address in the proxy, on the first hop only. The proxy answers many
+ * requests with a redirect to the real host; wrapping that once more would loop. */
+static int get(get_t *g, const char *url, st_sink *sink, char *err, u32 errcap, int rewrite)
 {
   int hop;
   u32 i;
@@ -425,6 +457,10 @@ static int get(get_t *g, const char *url, st_sink *sink, char *err, u32 errcap)
   sink->got = sink->total = sink->status = sink->retry_after = 0;
   for (hop = 0; hop < 6; hop++) {
     int rc;
+    if (hop == 0 && rewrite && proxy_rewrite(g->cur, g->proxy, sizeof g->proxy)) {
+      pl_log("proxy: %s -> %s", g->cur, g->proxy);
+      st_copy(g->cur, sizeof g->cur, g->proxy);
+    }
     if (!url_parse(g->cur, &g->u)) { st_copy(err, errcap, "That is not a valid web address."); return -1; }
     if (!g->u.tls && !(g_allow_plain && is_local(g->u.host))) {
       st_copy(err, errcap, "Only https:// addresses are allowed.");
@@ -453,7 +489,16 @@ int http_get(const char *url, st_sink *sink, char *err, u32 errcap)
 {
   get_t *g = pl_alloc(sizeof *g);
   int rc = -1;
-  if (g) rc = get(g, url, sink, err, errcap);
+  if (g) {
+    int proxied = proxy_rewrite(url, g->proxy, sizeof g->proxy);   /* would this one go through the proxy? */
+    rc = get(g, url, sink, err, errcap, proxied);
+    /* the proxy itself could not be reached at all: the direct address may still work.
+     * An answer from it (a status) is a real answer, and is not retried. */
+    if (proxied && rc < 0 && !sink->status) {
+      http_close();
+      rc = get(g, url, sink, err, errcap, 0);
+    }
+  }
   else st_copy(err, errcap, "Out of memory.");
   pl_free(g);
   return rc;

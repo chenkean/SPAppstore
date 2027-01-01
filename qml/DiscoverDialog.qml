@@ -2,7 +2,6 @@
 // The service finds them (core/store/discover.c) and says of each one what is in it now.
 import QtQuick 2.0
 import "Material.js" as M
-import "i18n.js" as I18n
 import "Search.js" as Search
 
 Rectangle {
@@ -51,7 +50,7 @@ Rectangle {
     property int hiddenAdded: 0                   // fit the search, but are in the user's list already
     property string query: ""
     property bool all: false                      // also those that are in the user's list already
-    property var fresh: ({})                      // could be added when the page was opened: they stay, with I18n.tr("Added", store.lang) on them
+    property var fresh: ({})                      // could be added when the page was opened: they stay, with "Added" on them
     signal searchAsked()
     function fits(text) {                         // every word has to be somewhere in the name, the address or the names of the apps
         var out = []
@@ -72,9 +71,9 @@ Rectangle {
     function search(text) { opened = ""; query = text.trim(); filter(); list.positionViewAtBeginning() }
     function show(everything) { opened = ""; all = everything; fresh = ({}); filter(); list.positionViewAtBeginning() }
     function countText(text) {
-        if (text.trim() === "") return I18n.tr("Type part of a repository's name, its address or the name of an app.", store.lang)
+        if (text.trim() === "") return "Type part of a repository's name, its address or the name of an app."
         var n = pick(fits(text)).length
-        return n === 0 ? I18n.tr("Nothing matches so far.", store.lang) : n === 1 ? I18n.tr("1 repository matches.", store.lang) : n + I18n.tr(" repositories match.", store.lang)
+        return n === 0 ? "Nothing matches so far." : n === 1 ? "1 repository matches." : n + " repositories match."
     }
 
     visible: false
@@ -89,20 +88,20 @@ Rectangle {
         radius: 28 * u; color: M.dialog
         MouseArea { anchors.fill: parent }        // a touch on the box does not close it
         Text { id: title; x: 28 * u; y: 32 * u; width: parent.width - 320 * u; elide: Text.ElideRight
-               text: store.widget ? I18n.tr("Discover", store.lang) : I18n.tr("Discover repositories", store.lang); color: M.text; font.pixelSize: 34 * u }
+               text: tr(store.widget ? "Discover" : "Discover repositories"); color: M.text; font.pixelSize: 34 * u }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 24 * u; y: 20 * u; spacing: 10 * u
             StoreButton {
                 u: dialog.u
                 width: 72 * u; height: 72 * u; kind: "tonal"
-                label: I18n.tr("Search again", store.lang); icon: "icon-refresh.png"
+                label: "Search again"; icon: "icon-refresh.png"
                 active: store.online && !dialog.working
                 onClicked: dialog.look("?again=1")
             }
             StoreButton {
                 u: dialog.u
                 width: 150 * u; height: 72 * u; kind: "text"
-                label: I18n.tr("Close", store.lang)
+                label: "Close"
                 onClicked: dialog.visible = false
             }
         }
@@ -113,26 +112,26 @@ Rectangle {
             width: parent.width - (store.widget ? 460 : 40) * u; height: 72 * u
             SearchField {
                 u: dialog.u
-                lang: store.lang
                 width: parent.width - choice.width - 12 * u
-                text: dialog.query; hint: I18n.tr("Search name or app", store.lang)
+                text: dialog.query; hint: "Search name or app"
                 onAsked: dialog.searchAsked()
                 onCleared: dialog.search("")
             }
             Rectangle {                           // one of the two
                 id: choice
-                anchors.right: parent.right; width: 256 * u; height: parent.height; radius: height / 2
+                property real longer: store.dictionary ? 44 * u : 0          // "All" is a longer word elsewhere
+                anchors.right: parent.right; width: 256 * u + longer; height: parent.height; radius: height / 2
                 color: "transparent"; border.color: M.line; border.width: 2
                 StoreButton {
                     u: dialog.u
                     width: 156 * u; height: parent.height; textSize: 23; kind: dialog.all ? "icon" : "tonal"
-                    label: I18n.tr("Not added", store.lang)
+                    label: "Not added"
                     onClicked: dialog.show(false)
                 }
                 StoreButton {
                     u: dialog.u
-                    anchors.right: parent.right; width: 100 * u; height: parent.height; textSize: 23; kind: dialog.all ? "tonal" : "icon"
-                    label: I18n.tr("All", store.lang)
+                    anchors.right: parent.right; width: 100 * u + choice.longer; height: parent.height; textSize: 23; kind: dialog.all ? "tonal" : "icon"
+                    label: "All"
                     onClicked: dialog.show(true)
                 }
             }
@@ -153,25 +152,25 @@ Rectangle {
             Text {
                 objectName: "discoverSaid"
                 width: parent.width; wrapMode: Text.WordWrap; color: M.text2; font.pixelSize: 23 * u
-                text: dialog.working ? (dialog.finding.total > 0 ? I18n.tr("Reading repository ", store.lang) + Math.min(dialog.finding.checked + 1, dialog.finding.total) + I18n.tr(" of ", store.lang) + dialog.finding.total + "..." : I18n.tr("Searching GitHub...", store.lang))
+                text: tr(dialog.working ? (dialog.finding.total > 0 ? "Reading repository " + Math.min(dialog.finding.checked + 1, dialog.finding.total) + " of " + dialog.finding.total + "..." : "Searching GitHub...")
                       : dialog.shown.length > 0 ? ""
-                      : dialog.found.length === 0 ? (dialog.finding.error !== "" ? "" : I18n.tr("No repositories were found.", store.lang))
-                      : dialog.query === "" ? I18n.tr("You have added every repository that was found.", store.lang)
-                      : dialog.hiddenAdded > 0 ? "\"" + dialog.query + I18n.tr("\" only matches repositories that you have added.", store.lang)
-                      : "Nothing matches \"" + dialog.query + I18n.tr("\". If you know the address of a repository, use Add repository.", store.lang)
+                      : dialog.found.length === 0 ? (dialog.finding.error !== "" ? "" : "No repositories were found.")
+                      : dialog.query === "" ? "You have added every repository that was found."
+                      : dialog.hiddenAdded > 0 ? "\"" + dialog.query + "\" only matches repositories that you have added."
+                      : "Nothing matches \"" + dialog.query + "\". If you know the address of a repository, use Add repository.")
                 visible: text !== ""; textFormat: Text.PlainText
             }
             Text {
                 objectName: "discoverError"
                 visible: text !== ""
                 width: parent.width; wrapMode: Text.Wrap; color: M.danger; font.pixelSize: 23 * u; textFormat: Text.PlainText
-                text: dialog.working ? "" : store.notice !== "" ? store.notice : dialog.finding.error
+                text: dialog.working ? "" : tr(store.notice !== "" ? store.notice : dialog.finding.error)
             }
             StoreButton {
                 u: dialog.u
                 visible: !dialog.working && dialog.finding.error !== "" && dialog.found.length === 0
                 width: 200 * u; height: 72 * u
-                label: I18n.tr("Try again", store.lang)
+                label: "Try again"
                 active: store.online
                 onClicked: dialog.look("?again=1")
             }
@@ -182,14 +181,14 @@ Rectangle {
                     u: dialog.u
                     visible: dialog.hiddenAdded > 0
                     width: 200 * u; height: 72 * u; kind: "tonal"
-                    label: I18n.tr("Show added", store.lang)
+                    label: "Show added"
                     onClicked: dialog.show(true)
                 }
                 StoreButton {
                     u: dialog.u
                     visible: dialog.query !== ""
                     width: 220 * u; height: 72 * u; kind: "tonal"
-                    label: I18n.tr("Clear search", store.lang)
+                    label: "Clear search"
                     onClicked: dialog.search("")
                 }
             }
@@ -222,7 +221,7 @@ Rectangle {
                 Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 Rectangle { anchors.fill: parent; radius: parent.radius; color: M.primary; opacity: touch.pressed ? 0.08 : 0
                             Behavior on opacity { NumberAnimation { duration: 140 } } }
-                MouseArea { id: touch; property string label: I18n.tr("Apps of ", store.lang) + modelData.full; width: parent.width; height: 148 * u; onClicked: dialog.toggle(modelData.full, row) }
+                MouseArea { id: touch; property string label: "Apps of " + modelData.full; width: parent.width; height: 148 * u; onClicked: dialog.toggle(modelData.full, row) }
                 Column {
                     x: 24 * u; y: (148 * u - height) / 2; width: parent.width - 216 * u; spacing: 1 * u
                     Text { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText
@@ -230,16 +229,16 @@ Rectangle {
                     Text { width: parent.width; elide: Text.ElideMiddle; textFormat: Text.PlainText
                            text: modelData.full; color: M.primary; font.pixelSize: 21 * u }
                     Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText
-                           text: store.count(modelData.apps, I18n.tr("app", store.lang)) + (modelData.names !== "" && !row.open ? ": " + modelData.names : ""); color: M.text2; font.pixelSize: 20 * u }
+                           text: tr(store.count(modelData.apps, "app")) + (modelData.names !== "" && !row.open ? ": " + modelData.names : ""); color: M.text2; font.pixelSize: 20 * u }
                 }
                 StoreButton {
                     u: dialog.u
                     anchors.right: parent.right; anchors.rightMargin: 18 * u; y: 20 * u
                     width: 156 * u; height: 72 * u; textSize: 24
-                    label: row.added ? I18n.tr("Added", store.lang) : I18n.tr("Add", store.lang)
+                    label: row.added ? "Added" : "Add"
                     active: !row.added && store.online && !store.busy
                     onClicked: if (!store.addAsk) store.act("/api/repo/add?url=" + encodeURIComponent(modelData.full))
-                               else store.ask(I18n.tr("Add this repository?", store.lang), modelData.full + "\n\n" + I18n.tr("Its apps are then offered on the Apps tab. Apps have full access to the head unit, so add it only if you trust the person who publishes it.", store.lang),
+                               else store.ask("Add this repository?", modelData.full + "\n\nIts apps are then offered on the Apps tab. Apps have full access to the head unit, so add it only if you trust the person who publishes it.",
                                          "/api/repo/add?url=" + encodeURIComponent(modelData.full), "", "", "/api/ask?what=add&on=0")
                 }
                 Chevron { u: dialog.u; open: row.open; anchors.right: parent.right; anchors.rightMargin: 78 * u; y: 100 * u }
@@ -262,16 +261,16 @@ Rectangle {
                                        color: other.visible ? M.text3 : M.text2; font.pixelSize: 21 * u }
                             }
                             Text { id: other; visible: !modelData.supported && !!store.st && !!store.st.ihu; anchors.right: parent.right; y: 6 * u
-                                   text: I18n.tr("not for your IHU", store.lang); color: M.text2; font.pixelSize: 20 * u }
+                                   text: tr("not for your IHU"); color: M.text2; font.pixelSize: 20 * u }
                         }
                     }
                     Text { visible: row.open && dialog.openApps.length > 0 && modelData.apps > dialog.openApps.length; width: parent.width; color: M.text2; font.pixelSize: 20 * u
-                           text: I18n.tr("and ", store.lang) + (modelData.apps - dialog.openApps.length) + I18n.tr(" more", store.lang) }
+                           text: tr("and " + (modelData.apps - dialog.openApps.length) + " more") }
                 }
             }
             footer: Text { width: list.width; height: visible ? 64 * u : 0; visible: !dialog.working && dialog.finding.skipped > 0 && dialog.found.length > 0
                            verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter
-                           text: dialog.finding.skipped + I18n.tr(" more could not be read just now", store.lang); color: M.text2; font.pixelSize: 21 * u }
+                           text: tr(dialog.finding.skipped + " more could not be read just now"); color: M.text2; font.pixelSize: 21 * u }
         }
     }
 }

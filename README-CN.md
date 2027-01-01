@@ -50,11 +50,11 @@
 
 ## 中文界面
 
-Homebrew 出厂即为**全中文**：每个标签、按钮、提示和对话框。随时可在 **设置 → 语言** 切换为英文；选择会被记住，服务也会同步，因此你添加的仓库按下文顺序读取。
+Homebrew 出厂即为**全中文**：每个标签、按钮、提示和对话框。没有选择语言时，界面会先尝试系统语言，都匹配不上时**自动回退到中文**，因此中文车机上总是中文。随时可在 **设置 → 语言** 切换为英文或波兰语；选择会被记住，服务也会同步，因此你添加的仓库按下文顺序读取。
 
-工作原理：屏幕上每个字符串在 QML 文件中以英文书写，用 `I18n.tr("English", store.lang)` 包裹。中文词条在 [qml/i18n.js](qml/i18n.js)：一个词典（`ZH`），把每个英文串映射到对应中文。词典中缺失的字符串回退为英文，因此任何字符串都不会因疏漏而未翻译。
+工作原理：屏幕上每个字符串在 QML 文件中以英文书写，由 `tr()` 翻译。每种语言是一个词典文件，例如 [qml/lang/zh-CN.json](qml/lang/zh-CN.json)：键为英文原文，值为屏幕显示内容。词典中缺失的字符串回退为英文，因此任何字符串都不会因疏漏而未显示。运行 `python tools/translations.py` 可检查各语言是否齐全；运行 `python tools/preview.py` 可在无车环境下查看界面。
 
-改进中文或添加其他语言的方法：编辑该词典——键为 QML 中出现的英文原文，值为屏幕显示内容。运行 `python tools/preview.py` 可在无车环境下查看界面。
+改进中文或添加其他语言的方法见[翻译 Homebrew](docs/translating.md)。应用名称、作者所写的内容、通知和日志保持原文。
 
 ## GitCode 仓库
 
@@ -70,6 +70,14 @@ Homebrew 既支持 **GitCode** 也支持 **GitHub** 仓库，仓库不必在 Git
 当首选主机上不存在索引，或完全无法访问时，会尝试另一主机上的同一仓库，Homebrew 保留的地址变为实际可用的那个。GitCode 地址通过其 API v5 `raw` 端点读取，可提供软件包。
 
 其他地址形式在两个主机上均可使用：`gitcode.com/user/repo`、`user/repo@branch`、`gitcode.com/user/repo/tree/branch/folder`，以及完整 `https://` 地址。全部见[制作与添加仓库](docs/repositories.md)。
+
+## 代理加速
+
+**设置 → 代理加速（Proxy acceleration）** 控制是否通过第三方服务 [gh-proxy.com](https://gh-proxy.com) 访问 GitHub。
+
+- **默认开启**，首次使用无需设置；只有 **GitHub** 的地址（含安装包、图标、页面和索引）会走代理，GitCode 与其他网站始终直连。
+- 若访问失败，会自动改用直连地址重试。
+- **隐私提示**：开启后，你对 GitHub 的访问会经过 gh-proxy.com，该第三方服务可以看到你所请求的 GitHub 地址。若你不希望如此，请在设置中关闭；关闭后所有地址均直连。
 
 ## 自行编译
 
@@ -98,7 +106,8 @@ Homebrew、Doom 和 Weather 把日志写到车机上同一个共享位置，各�
 ## 更多信息
 
 * [制作与添加仓库](docs/repositories.md)
-* [中文词典](qml/i18n.js)：屏幕如何翻译、如何添加词条
+* [翻译 Homebrew](docs/translating.md)：屏幕如何翻译、如何添加语言
+* [技术说明](docs/technical.md)：仓库、GitCode 与代理加速的工作原理
 * [让你的应用进入默认列表](https://github.com/aaayd/SPAppstore-Repo#add-your-app)：向 SPAppstore-Repo 提 Pull Request
 * [应用日志写在哪里](docs/logging.md)：写给所有应用作者
 * [应用更新](docs/updating.md)

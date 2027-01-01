@@ -2,10 +2,8 @@
 // Drawn in QML so it does not depend on any input method on the unit.
 import QtQuick 2.0
 import "Material.js" as M
-import "i18n.js" as I18n
 
 Rectangle {
-    property string lang: "en"
     id: kb
     visible: false
     color: "#f2131314"
@@ -16,7 +14,7 @@ Rectangle {
     property string error: ""                 // why the last address was refused
     property int editIndex: -1                // the repository being corrected, -1 for a new one
     property bool searching: false            // words: a space bar in place of the parts of an address
-    property string about: I18n.tr("Type a GitHub repository as user/repo. That is all it needs: the Store finds the app list in it. A github.com link or any other web address (example.org/apps) works too.", lang)
+    property string about: "Type a GitHub repository as user/repo. That is all it needs: the Store finds the app list in it. A github.com link or any other web address (example.org/apps) works too."
     signal accepted(string text)
 
     function open() { text = ""; error = ""; editIndex = -1; shift = false; visible = true }
@@ -36,9 +34,9 @@ Rectangle {
         x: 12 * u; width: parent.width - 24 * u; spacing: 12 * u
 
         Text { width: parent.width; wrapMode: Text.WordWrap; color: M.text2; font.pixelSize: 24 * u
-               text: kb.about }
+               text: tr(kb.about) }
         Text { visible: kb.error !== ""; width: parent.width; wrapMode: Text.WordWrap; color: M.danger; font.pixelSize: 24 * u
-               text: kb.error }
+               text: tr(kb.error) }
         Rectangle {
             width: parent.width; height: 84 * u; radius: 16 * u; color: M.card; border.color: M.primary; border.width: 2
             Text { x: 14 * u; width: parent.width - 28 * u; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideLeft
@@ -75,7 +73,7 @@ Rectangle {
                     model: parent.keys
                     Rectangle {
                         property real one: (kb.width - 24 * u - 9 * 6 * u) / 10
-                        property string label: modelData === " " ? I18n.tr("Space", lang) : modelData
+                        property string label: modelData === " " ? "Space" : modelData
                         width: modelData === " " ? 8 * one + 7 * 6 * u : modelData === "CLEAR" ? 2 * one + 6 * u : one; height: 78 * u; radius: 16 * u
                         color: (modelData === "SHIFT" && kb.shift) ? M.tonal : M.raised
                         Text { anchors.centerIn: parent; color: "white"; font.pixelSize: (parent.label.length > 1 ? 20 : 30) * u
@@ -90,14 +88,14 @@ Rectangle {
             StoreButton {
                 u: kb.u; kind: "tonal"
                 width: (kb.width - 24 * u - 12 * u) / 2; height: 80 * u
-                label: I18n.tr("Cancel", lang)
+                label: "Cancel"
                 onClicked: kb.visible = false
             }
             StoreButton {
                 u: kb.u
                 width: (kb.width - 24 * u - 12 * u) / 2; height: 80 * u
                 active: kb.searching || kb.text.length > 2
-                label: kb.searching ? I18n.tr("Search", lang) : kb.editIndex >= 0 ? I18n.tr("Save", lang) : I18n.tr("Add", lang)
+                label: kb.searching ? "Search" : kb.editIndex >= 0 ? "Save" : "Add"
                 onClicked: { kb.visible = false; kb.accepted(kb.text) }
             }
         }

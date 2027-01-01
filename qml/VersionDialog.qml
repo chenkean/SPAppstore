@@ -1,7 +1,6 @@
 // SPAppstore - the versions of an app, or of Homebrew itself, to go back to an older one (or forward again).
 import QtQuick 2.0
 import "Material.js" as M
-import "i18n.js" as I18n
 
 Rectangle {
     id: versions
@@ -20,7 +19,7 @@ Rectangle {
         radius: 28 * u; color: M.dialog
         MouseArea { anchors.fill: parent }        // a touch on the box does not close it
         Text { id: title; x: 28 * u; y: 24 * u; width: parent.width - 56 * u; elide: Text.ElideRight
-               text: I18n.tr("Choose a version", store.lang); color: M.text; font.pixelSize: 34 * u }
+               text: tr("Choose a version"); color: M.text; font.pixelSize: 34 * u }
         Text { id: name; anchors.top: title.bottom; anchors.topMargin: 6 * u; x: 28 * u; width: parent.width - 56 * u; elide: Text.ElideRight
                text: versions.about.name; color: M.text2; font.pixelSize: 22 * u }
         ListView {
@@ -33,7 +32,7 @@ Rectangle {
                 u: versions.u
                 width: list.width
                 name: modelData.version
-                note: current ? "installed" : modelData.path ? "the one before, kept here" : modelData.supported ? "" : I18n.tr("not for this IHU", store.lang)
+                note: current ? "installed" : modelData.path ? "the one before, kept here" : modelData.supported ? "" : "not for this IHU"
                 active: current || (modelData.supported && !store.busy)
                 onClicked: { versions.visible = false; if (!current) store.changeVersion(versions.about, modelData) }
             }
@@ -43,7 +42,7 @@ Rectangle {
             u: versions.u
             anchors.bottom: parent.bottom; anchors.bottomMargin: 24 * u; anchors.right: parent.right; anchors.rightMargin: 28 * u
             width: 180 * u; height: 72 * u; kind: "text"
-            label: I18n.tr("Cancel", store.lang)
+            label: "Cancel"
             onClicked: versions.visible = false
         }
     }

@@ -22,12 +22,12 @@ REPO_TOOL = [sys.executable, os.path.join(APP, "tools", "repo-tool.py")]
 QUIET = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 STRICT = bool(os.environ.get("STRICT"))                 # the service that ends where the C code is not well defined (strict_build.py)
 SVC = os.path.join(APP, "build", "strict" if STRICT else "host", "storesvc.exe")
-PARTS = ("store", "network", "selfupdate", "ihu", "arbiter", "handover", "branches", "versions", "pictures", "autostart", "updates", "betas", "conflicts", "usb", "usbself", "discover", "cache", "oldlogs", "queue", "queuelive", "damaged", "background", "backguard", "backself", "autoadd", "telemetry", "notify", "powercut")          # independent of each other: each has its own folder and ports, all run at once
+PARTS = ("store", "network", "selfupdate", "ihu", "arbiter", "handover", "branches", "versions", "pictures", "autostart", "updates", "betas", "conflicts", "usb", "usbself", "discover", "cache", "oldlogs", "queue", "queuelive", "damaged", "background", "backguard", "backself", "autoadd", "telemetry", "notify", "powercut", "rescue", "pages", "language")          # independent of each other: each has its own folder and ports, all run at once
 PART = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in PARTS else ""
 UNIT = os.environ.get("UNIT", "")                       # 3.0 or 3.2: the car's own programs, on an emulated unit (arm_unit.py)
-UNIT_PARTS = ("store", "discover", "autoadd", "cache", "oldlogs", "queue", "queuelive", "branches", "conflicts", "pictures", "usb", "damaged", "background", "backguard", "backself", "telemetry", "powercut")        # those that can run there: the others need the PC's service
+UNIT_PARTS = ("store", "discover", "autoadd", "cache", "oldlogs", "queue", "queuelive", "branches", "conflicts", "pictures", "usb", "damaged", "background", "backguard", "backself", "telemetry", "powercut", "pages", "language")        # those that can run there: the others need the PC's service
 WORK = os.path.join(APP, "build", "selftest" + ("-" + UNIT if UNIT else "-strict" if STRICT else ""), PART)
-FIRST = 47211 + 15 * (PARTS.index(PART) if PART else 0) + 410 * (["", "3.0", "3.2"].index(UNIT) or 3 * STRICT)
+FIRST = 47211 + 15 * (PARTS.index(PART) if PART else 0) + 480 * (["", "3.0", "3.2"].index(UNIT) or 3 * STRICT)
 API_PORT, WEB_PORT, BAD_PORT, CLEAN_PORT, UPDATE_PORT = range(FIRST, FIRST + 5)
 SILENT_PORT = FIRST + 5
 PERMIT = os.path.join(APP, "build", "host", "permit-test.exe")
@@ -68,13 +68,9 @@ def make_certs(d):
     for ca in ("good", "other"):
         def run(*a):
             subprocess.check_call([ssl_exe] + list(a), cwd=d, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        cnf = os.path.join(d, ca + "-ca.cnf")
-        open(cnf, "w").write("[req]\nprompt = no\ndistinguished_name = dn\nx509_extensions = v3_ca\n"
-                             "[dn]\nCN = SPAppstore test authority %s\n"
-                             "[v3_ca]\nbasicConstraints = critical,CA:TRUE\nkeyUsage = critical,keyCertSign,cRLSign\n"
-                             "subjectKeyIdentifier = hash\n" % ca)
         run("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", ca + "-ca.key", "-out", ca + "-ca.pem",
-            "-config", cnf, "-days", "3")
+            "-subj", "/CN=SPAppstore test authority " + ca, "-days", "3",
+            "-addext", "basicConstraints=critical,CA:TRUE")
         run("req", "-newkey", "rsa:2048", "-nodes", "-keyout", ca + "-srv.key", "-out", ca + "-srv.csr", "-subj", "/CN=localhost")
         run("x509", "-req", "-in", ca + "-srv.csr", "-CA", ca + "-ca.pem", "-CAkey", ca + "-ca.key", "-CAcreateserial",
             "-out", ca + "-srv.pem", "-days", "3", "-extfile", "san.cnf")
@@ -86,6 +82,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     log = []                                            # and of those: (number of the connection, host, path, status)
     conns = 0
     hold = threading.Event()                            # while it is set, packages do not come: an update stays where it is
+    hold_part = ".zip"                                  # or what has this in its address
 
     def setup(self):
         Handler.conns += 1
@@ -101,7 +98,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         Handler.asked.append(self.path)
-        while Handler.hold.is_set() and self.path.endswith(".zip"):
+        while Handler.hold.is_set() and Handler.hold_part in self.path:
             time.sleep(0.02)
         status = os.path.join(self.directory, "api", "status")       # the search, out of order: "429 120" = with Retry-After
         if "/flaky/" in self.path or (self.path.startswith("/api/search") and os.path.isfile(status)):
@@ -125,8 +122,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.path = "/search/none"
                 os.makedirs(os.path.join(self.directory, "search"), exist_ok=True)
                 open(os.path.join(self.directory, "search", "none"), "w").write('{"total_count": 0, "items": []}')
-        cut = os.path.join(self.directory, "api", "cut")             # of a path with this in it only half comes, once
-        if os.path.isfile(cut) and open(cut).read() in self.path:
+        cut = os.path.join(self.directory, "api", "cut")             # of a path with this in it only half comes, once; not to who looks for the picture in it, and asks for parts
+        if not self.headers.get("Range") and os.path.isfile(cut) and open(cut).read() in self.path:
             os.remove(cut)
             data = open(self.translate_path(self.path), "rb").read()
             self.send_response(200)
